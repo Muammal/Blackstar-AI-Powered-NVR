@@ -1,5 +1,4 @@
 import StepIndicator from "@/components/indicators/StepIndicator";
-import ImageEntry from "@/components/input/ImageEntry";
 import TextEntry from "@/components/input/TextEntry";
 import {
   MobilePage,
@@ -18,14 +17,13 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import axios from "axios";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { isDesktop } from "react-device-detect";
 import { Trans, useTranslation } from "react-i18next";
 import { LuExternalLink } from "react-icons/lu";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useDocDomain } from "@/hooks/use-doc-domain";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AccessPeriodFields from "@/components/blackstar/AccessPeriodFields";
 import {
   AccessPeriod,
@@ -33,12 +31,12 @@ import {
   defaultAccessPeriod,
   isAccessPeriodValid,
 } from "@/components/blackstar/accessPeriod";
-import FaceCameraCapture from "@/components/blackstar/FaceCameraCapture";
+import GuidedFaceScan from "@/components/blackstar/GuidedFaceScan";
 
 const STEPS = [
   "steps.faceName",
   "steps.accessPeriod",
-  "steps.uploadFace",
+  "steps.faceScan",
   "steps.nextSteps",
 ];
 
@@ -59,41 +57,42 @@ export default function CreateFaceWizardDialog({
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [access, setAccess] = useState<AccessPeriod>(defaultAccessPeriod);
-  const [uploading, setUploading] = useState(false);
+  // photos saved by an unfinished scan, removed if the wizard is abandoned
+  const scanSaved = useRef(0);
 
   const handleReset = useCallback(() => {
+    if (step === 2 && scanSaved.current > 0 && name) {
+      const abandoned = name;
+      axios
+        .get<Record<string, string[]>>("faces")
+        .then(({ data }) => {
+          const ids = data[abandoned] ?? [];
+          if (ids.length) {
+            return axios.post(`/faces/${abandoned}/delete`, { ids });
+          }
+        })
+        .catch(() => undefined);
+    }
+    scanSaved.current = 0;
     setStep(0);
     setName("");
     setAccess(defaultAccessPeriod());
     setOpen(false);
-  }, [setOpen]);
+  }, [setOpen, step, name]);
 
   // data handling
 
-  const onUploadImage = useCallback(
-    (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      setUploading(true);
+  const onScanComplete = useCallback(
+    (saved: number) => {
+      // Black Star: save the access period (permanent clears any old one)
       axios
-        .post(`faces/${name}/register`, formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        })
-        // Black Star: save the access period (permanent clears any old one)
-        .then((resp) =>
-          axios
-            .put(`faces/${name}/access`, accessWindowFromPeriod(access))
-            .then(() => resp),
-        )
-        .then((resp) => {
-          if (resp.status == 200) {
-            setStep(3);
-            toast.success(t("toast.success.uploadedImage"), {
-              position: "top-center",
-            });
-          }
+        .put(`faces/${name}/access`, accessWindowFromPeriod(access))
+        .then(() => {
+          scanSaved.current = 0;
+          setStep(3);
+          toast.success(t("scan.saved", { count: saved }), {
+            position: "top-center",
+          });
         })
         .catch((error) => {
           const errorMessage =
@@ -103,8 +102,7 @@ export default function CreateFaceWizardDialog({
           toast.error(t("toast.error.uploadingImageFailed", { errorMessage }), {
             position: "top-center",
           });
-        })
-        .finally(() => setUploading(false));
+        });
     },
     [name, access, t],
   );
@@ -182,31 +180,14 @@ export default function CreateFaceWizardDialog({
         )}
         {step == 2 && (
           <>
-            <div className="px-8 py-2 text-center text-sm text-secondary-foreground">
-              {t("steps.description.uploadFace", { name })}
+            <div className="text-sm text-secondary-foreground">
+              {t("scan.description", { name })}
             </div>
-            <Tabs defaultValue="upload">
-              <TabsList className="mb-3">
-                <TabsTrigger value="upload">
-                  {t("capture.tabUpload")}
-                </TabsTrigger>
-                <TabsTrigger value="camera">
-                  {t("capture.tabCamera")}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="upload">
-                <ImageEntry onSave={onUploadImage}>
-                  <div className="flex flex-col-reverse gap-2 py-2 sm:flex-row sm:justify-end">
-                    <Button variant="select" type="submit" disabled={uploading}>
-                      {t("button.next", { ns: "common" })}
-                    </Button>
-                  </div>
-                </ImageEntry>
-              </TabsContent>
-              <TabsContent value="camera">
-                <FaceCameraCapture onCapture={onUploadImage} busy={uploading} />
-              </TabsContent>
-            </Tabs>
+            <GuidedFaceScan
+              name={name}
+              onProgress={(saved) => (scanSaved.current = saved)}
+              onComplete={onScanComplete}
+            />
           </>
         )}
         {step == 3 && (

@@ -27,7 +27,8 @@
     "description": {
       "uploadFace": "Upload an image of {{name}} that shows their face from a front-facing angle. The image does not need to be cropped to just their face."
     },
-    "accessPeriod": "Access Period"
+    "accessPeriod": "Access Period",
+    "faceScan": "Face Scan"
   },
   "train": {
     "title": "Recent Recognitions",
@@ -122,15 +123,48 @@
     }
   },
   "capture": {
-    "tabUpload": "Upload",
-    "tabCamera": "Camera",
     "source": "Camera",
     "thisDevice": "This device's camera",
     "preview": "Camera preview",
-    "hint": "Ask the person to face the camera, close enough that their face is clearly visible, then take the photo.",
-    "takePhoto": "Take Photo",
-    "failed": "Could not capture a photo from this camera.",
     "deviceUnavailable": "This browser cannot use a camera here. Use HTTPS, or pick one of the system's cameras.",
     "deviceDenied": "Camera access was blocked or the camera is in use by another app."
+  },
+  "scan": {
+    "description": "Scan {{name}}'s face from every angle. Ask them to stand in front of the camera, fit their face in the oval, and follow the instructions while moving their head slowly. Photos are taken automatically.",
+    "hint": "One person in view, face well lit, moving slowly and smoothly. Glasses are fine; remove hats and masks.",
+    "start": "Start Face Scan",
+    "restart": "Restart Scan",
+    "stop": "Stop",
+    "complete": "Scan complete",
+    "failed": "The face scan could not run.",
+    "saved_one": "Saved {{count}} photo from the face scan.",
+    "saved_other": "Saved {{count}} photos from all angles.",
+    "step": {
+      "front": "Look straight at the camera",
+      "turn1": "Slowly turn your head to one side",
+      "turn2": "Now slowly turn to the other side",
+      "up": "Slowly tilt your head up",
+      "down": "Slowly tilt your head down"
+    },
+    "short": {
+      "front": "Front",
+      "turn1": "Side 1",
+      "turn2": "Side 2",
+      "up": "Up",
+      "down": "Down"
+    },
+    "feedback": {
+      "captured": "Captured, keep moving slowly",
+      "noFace": "No face found. Look toward the camera.",
+      "multipleFaces": "More than one face in view. Only the person being added should be visible.",
+      "tooFar": "Move closer to the camera.",
+      "blurry": "Too blurry. Move a little slower.",
+      "lookStraight": "Face the camera.",
+      "turnMore": "Turn a bit further.",
+      "turnOtherWay": "Turn the other way.",
+      "tiltUpMore": "Tilt your head up a bit more.",
+      "tiltDownMore": "Tilt your head down a bit more.",
+      "keepMoving": "Keep moving your head slowly."
+    }
   }
 }

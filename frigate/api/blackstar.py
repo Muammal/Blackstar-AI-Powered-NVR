@@ -4,9 +4,12 @@ All routes are admin-only (the app-wide default)."""
 
 import logging
 import os
+import threading
 import time
 
-from fastapi import APIRouter
+import cv2
+import numpy as np
+from fastapi import APIRouter, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -16,6 +19,7 @@ from frigate.data_processing.common.face.access import (
     access_status,
 )
 from frigate.data_processing.common.face.incidents import IncidentStore
+from frigate.data_processing.common.face.pose import FacePoseAnalyzer
 from frigate.util.path import sanitize_path_component
 
 logger = logging.getLogger(__name__)
@@ -24,6 +28,10 @@ router = APIRouter(tags=["Black Star"])
 
 access_store = FaceAccessStore()
 incident_store = IncidentStore()
+
+# the OpenCV detector is not thread safe; API requests run on a thread pool
+_pose_lock = threading.Lock()
+_pose_analyzer: FacePoseAnalyzer | None = None
 
 
 class FaceAccessBody(BaseModel):
@@ -85,6 +93,37 @@ def set_face_access(name: str, body: FaceAccessBody):
     return JSONResponse(
         content={"success": True, "message": f"Access period saved for {name}."}
     )
+
+
+@router.post(
+    "/faces/enroll/analyze",
+    summary="Analyze a frame for the guided face scan",
+    description="Finds the main face in an image and returns its head pose (yaw, pitch), size, sharpness and how many faces are visible. Nothing is saved.",
+)
+def analyze_enroll_frame(file: UploadFile):
+    global _pose_analyzer
+
+    image = cv2.imdecode(np.frombuffer(file.file.read(), np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        return JSONResponse(
+            status_code=400, content={"success": False, "message": "Invalid image."}
+        )
+
+    with _pose_lock:
+        if _pose_analyzer is None:
+            try:
+                _pose_analyzer = FacePoseAnalyzer()
+            except FileNotFoundError:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "success": False,
+                        "message": "Face detection model not downloaded yet. Enable face recognition and restart.",
+                    },
+                )
+        result = _pose_analyzer.analyze(image)
+
+    return JSONResponse(content={"success": True, **result})
 
 
 @router.get(

@@ -112,6 +112,25 @@ class TestLabels(unittest.TestCase):
         self.assertFalse(is_unauthorized_label(None, "Unauthorized"))
 
 
+class TestPose(unittest.TestCase):
+    def test_pose_from_landmarks(self):
+        from frigate.data_processing.common.face.pose import pose_from_landmarks
+
+        # right eye, left eye, nose, right mouth, left mouth
+        frontal = np.array([[40, 50], [80, 50], [60, 70], [45, 85], [75, 85]], float)
+        yaw, pitch = pose_from_landmarks(frontal)
+        self.assertAlmostEqual(yaw, 0.0)
+        self.assertAlmostEqual(pitch, 20 / 35)
+
+        turned = frontal.copy()
+        turned[2, 0] = 76  # nose shifted sideways by 0.4 eye distances
+        self.assertAlmostEqual(pose_from_landmarks(turned)[0], 0.4)
+
+        down = frontal.copy()
+        down[2, 1] = 80  # nose closer to the mouth line
+        self.assertGreater(pose_from_landmarks(down)[1], pitch)
+
+
 class TestIncidentLinker(unittest.TestCase):
     @staticmethod
     def sim(a, b):
