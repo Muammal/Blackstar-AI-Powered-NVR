@@ -46,7 +46,7 @@ def get_latest_version(config: FrigateConfig) -> str:
 
     try:
         request = requests.get(
-            "https://api.github.com/repos/blakeblackshear/frigate/releases/latest",
+            "https://api.github.com/repos/Muammal/Blackstar-AI-Powered-NVR/releases/latest",
             timeout=10,
         )
         response = request.json()

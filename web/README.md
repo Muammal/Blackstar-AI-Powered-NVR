@@ -1,4 +1,4 @@
-This is the Frigate frontend which connects to and provides a User Interface to the Python backend.
+This is the Black Star NVR web frontend, which connects to the Python backend and provides the user interface.
 
 # Web Development
 
