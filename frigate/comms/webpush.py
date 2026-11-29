@@ -270,6 +270,17 @@ class WebPushClient(Communicator):
                 logger.debug(f"Notifications for {camera} are currently suspended.")
                 return
             self.send_camera_monitoring(decoded)
+        elif topic == "unauthorized_person":
+            decoded = json.loads(payload)
+            camera = decoded["camera"]
+            if camera not in self.config.cameras:
+                return
+            if not self.config.cameras[camera].notifications.enabled:
+                return
+            if self.is_camera_suspended(camera):
+                logger.debug(f"Notifications for {camera} are currently suspended.")
+                return
+            self.send_unauthorized_person(decoded)
         elif topic == "notification_test":
             if not self.config.notifications.enabled and not any(
                 cam.notifications.enabled for cam in self.config.cameras.values()
@@ -578,6 +589,56 @@ class WebPushClient(Communicator):
                 direct_url=direct_url,
                 image=image,
                 ttl=ttl,
+            )
+
+        self.cleanup_registrations()
+
+    def send_unauthorized_person(self, payload: dict[str, Any]) -> None:
+        """Black Star: push an unauthorized person alert to every user of the camera."""
+        if not self.config.notifications.email:
+            return
+
+        camera: str = payload["camera"]
+        camera_name: str = getattr(
+            self.config.cameras[camera], "friendly_name", None
+        ) or titlecase(camera.replace("_", " "))
+        event_id: str = payload["id"]
+        reason: str = payload.get("reason", "unknown")
+        name: str = payload.get("name") or ""
+
+        self.check_registrations()
+
+        # unauthorized people are high priority: they bypass the general
+        # per-camera notification cooldown (the alert has its own cooldown)
+        current_time = datetime.datetime.now().timestamp()
+        self.last_camera_notification_time[camera] = current_time
+        self.last_notification_time = current_time
+
+        if reason == "expired":
+            title = f"Access expired: {name} at {camera_name}"
+            message = f"{name} was recognized, but their access period has ended."
+        elif reason == "not_yet_valid":
+            title = f"Access not yet valid: {name} at {camera_name}"
+            message = f"{name} was recognized before their access period starts."
+        else:
+            title = f"Unauthorized person at {camera_name}"
+            message = (
+                f"A face was seen {payload.get('unknown_faces', 0)} times without "
+                "matching anyone in the Face Library."
+            )
+
+        for user in self.web_pushers:
+            if not self._user_has_camera_access(user, camera):
+                continue
+
+            self.send_push_notification(
+                user=user,
+                payload=payload,
+                title=title,
+                message=message,
+                direct_url=f"/security?incident={payload.get('incident_id', '')}",
+                image=payload.get("image", ""),
+                notification_type="unauthorized_person",
             )
 
         self.cleanup_registrations()

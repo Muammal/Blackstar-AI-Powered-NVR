@@ -15,6 +15,7 @@ import useSWR from "swr";
 import { FrigateConfig } from "./types/frigateConfig";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
 import { isRedirectingToLogin } from "@/api/auth-redirect";
+import UnauthorizedAlerts from "@/components/alerts/UnauthorizedAlerts";
 
 const Live = lazy(() => import("@/pages/Live"));
 const Events = lazy(() => import("@/pages/Events"));
@@ -25,6 +26,7 @@ const System = lazy(() => import("@/pages/System"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const UIPlayground = lazy(() => import("@/pages/UIPlayground"));
 const FaceLibrary = lazy(() => import("@/pages/FaceLibrary"));
+const Security = lazy(() => import("@/pages/Security"));
 const Classification = lazy(() => import("@/pages/ClassificationModel"));
 const Chat = lazy(() => import("@/pages/Chat"));
 const Logs = lazy(() => import("@/pages/Logs"));
@@ -73,6 +75,7 @@ function DefaultAppView() {
       {isDesktop && <Sidebar />}
       {isDesktop && <Statusbar />}
       {isMobile && <Bottombar />}
+      <UnauthorizedAlerts />
       <div
         id="pageRoot"
         className={cn(
@@ -102,6 +105,7 @@ function DefaultAppView() {
               <Route path="/config" element={<ConfigEditor />} />
               <Route path="/logs" element={<Logs />} />
               <Route path="/faces" element={<FaceLibrary />} />
+              <Route path="/security" element={<Security />} />
               <Route path="/classification" element={<Classification />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/playground" element={<UIPlayground />} />{" "}

@@ -56,6 +56,7 @@ import {
 import { isDesktop, isMobileOnly } from "react-device-detect";
 import { Trans, useTranslation } from "react-i18next";
 import {
+  LuClock,
   LuFolderCheck,
   LuImagePlus,
   LuPencil,
@@ -65,6 +66,8 @@ import {
 } from "react-icons/lu";
 import { toast } from "sonner";
 import useSWR from "swr";
+import AccessPeriodDialog from "@/components/blackstar/AccessPeriodDialog";
+import { AccessWindow } from "@/components/blackstar/accessPeriod";
 import {
   ClassificationCard,
   GroupedClassificationCard,
@@ -517,6 +520,10 @@ function LibrarySelector({
   const { t } = useTranslation(["views/faceLibrary"]);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [renameFace, setRenameFace] = useState<string | null>(null);
+  // Black Star: access periods
+  const [accessFace, setAccessFace] = useState<string | null>(null);
+  const { data: access, mutate: refreshAccess } =
+    useSWR<Record<string, AccessWindow & { status: string }>>("faces/access");
 
   const handleDeleteFace = useCallback(
     (faceName: string) => {
@@ -580,6 +587,13 @@ function LibrarySelector({
         </DialogContent>
       </Dialog>
 
+      <AccessPeriodDialog
+        name={accessFace}
+        window={accessFace ? access?.[accessFace] : undefined}
+        onClose={() => setAccessFace(null)}
+        onSaved={() => refreshAccess()}
+      />
+
       <TextEntryDialog
         open={!!renameFace}
         setOpen={handleSetOpen}
@@ -640,8 +654,38 @@ function LibrarySelector({
                 <span className="ml-2 text-muted-foreground">
                   ({faceData?.[face].length})
                 </span>
+                {access?.[face] && (
+                  <span
+                    className={cn(
+                      "ml-2 text-xs",
+                      access[face].status === "active"
+                        ? "text-muted-foreground"
+                        : "text-destructive-foreground",
+                    )}
+                  >
+                    {t(`access.status.${access[face].status}`)}
+                  </span>
+                )}
               </div>
               <div className="flex gap-0.5 px-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAccessFace(face);
+                      }}
+                    >
+                      <LuClock className="size-4 text-primary" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipPortal>
+                    <TooltipContent>{t("access.title")}</TooltipContent>
+                  </TooltipPortal>
+                </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button

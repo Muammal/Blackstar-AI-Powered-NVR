@@ -32,6 +32,7 @@ from frigate.util.path import safe_join, sanitize_path_component
 
 from ..types import DataProcessorMetrics
 from .api import RealTimeProcessorApi
+from .unauthorized_monitor import UnauthorizedMonitor
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +96,11 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             self.recognizer = ArcFaceRecognizer(self.config)
 
         self.recognizer.build()
+
+        # Black Star: unauthorized-person alerts, tracking photos and incidents
+        self.unauthorized = UnauthorizedMonitor(
+            config, requestor, sub_label_publisher, self.recognizer
+        )
 
     CONFIG_UPDATE_TOPIC = "config/face_recognition"
 
@@ -195,6 +201,9 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             logger.debug("Not processing face for a non person object.")
             return
 
+        # Black Star: periodic tracking photo of a flagged unauthorized person
+        self.unauthorized.on_frame(obj_data, frame, start)
+
         # don't overwrite sub label for objects that have a sub label
         # that is not a face
         if obj_data.get("sub_label") and id not in self.person_face_history:
@@ -209,7 +218,9 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             and len(self.person_face_history[id]) >= MAX_FACES_ATTEMPTS_AFTER_REC
         ):
             # if we are at max attempts after rec and we have a rec
-            if obj_data.get("sub_label"):
+            # (the Black Star unauthorized label is not a recognition, so
+            # keep trying to identify those people up to MAX_FACE_ATTEMPTS)
+            if obj_data.get("sub_label") and not self.unauthorized.keep_identifying(id):
                 logger.debug(
                     "Not processing due to hitting max attempts after true recognition."
                 )
@@ -342,11 +353,15 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             ),
         )
 
-        if weighted_score >= self.face_config.recognition_threshold:
+        if weighted_score >= self.face_config.recognition_threshold and (
+            self.unauthorized.name_authorized(weighted_sub_label, start)
+        ):
             self.sub_label_publisher.publish(
                 (id, weighted_sub_label, weighted_score),
                 EventMetadataTypeEnum.sub_label.value,
             )
+
+        self.unauthorized.on_face(id, camera, sub_label, score, face_frame, start)
 
         self.__update_metrics(datetime.datetime.now().timestamp() - start)
 
@@ -483,6 +498,8 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         return None
 
     def expire_object(self, object_id: str, camera: str) -> None:
+        self.unauthorized.forget(object_id)
+
         if object_id in self.person_face_history:
             self.person_face_history.pop(object_id)
 

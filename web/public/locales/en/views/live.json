@@ -196,5 +196,13 @@
       "description": "This camera group has no assigned or enabled cameras.",
       "buttonText": "Manage Groups"
     }
+  },
+  "aiOverlay": {
+    "label": "AI Overlay",
+    "desc": "Show what the AI sees in real time: people and objects boxed and labelled, recognized people in green and unauthorized people in red.",
+    "live": "AI view",
+    "authorized": "Authorized",
+    "unauthorized": "Unauthorized",
+    "detected": "Detected"
   }
 }

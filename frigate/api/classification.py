@@ -32,6 +32,7 @@ from frigate.config import FrigateConfig
 from frigate.config.camera import DetectConfig
 from frigate.config.classification import ObjectClassificationType
 from frigate.const import CLIPS_DIR, FACE_DIR, MODEL_CACHE_DIR
+from frigate.data_processing.common.face.access import FaceAccessStore
 from frigate.embeddings import EmbeddingsContext
 from frigate.models import Event
 from frigate.util.classification import (
@@ -491,6 +492,8 @@ def rename_face(request: Request, old_name: str, body: RenameFaceBody):
     context: EmbeddingsContext = request.app.embeddings
     try:
         context.rename_face(old_name, body.new_name)
+        # Black Star: keep the person's access period under the new name
+        FaceAccessStore().rename(old_name, body.new_name)
         return JSONResponse(
             content={
                 "success": True,

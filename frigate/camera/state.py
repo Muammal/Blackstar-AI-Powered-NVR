@@ -16,6 +16,7 @@ from frigate.config import (
     ZoomingModeEnum,
 )
 from frigate.const import CLIPS_DIR, THUMB_DIR
+from frigate.data_processing.common.face.unauthorized import is_unauthorized_label
 from frigate.ptz.autotrack import PtzAutoTrackerThread
 from frigate.track.tracked_object import TrackedObject
 from frigate.util.image import (
@@ -183,6 +184,17 @@ class CameraState:
                     )
                     else obj["label"]
                 )
+
+                # Black Star: colour people by authorization (frame is BGR)
+                if obj["label"] == "person" and obj.get("sub_label"):
+                    if is_unauthorized_label(
+                        obj["sub_label"][0],
+                        self.config.face_recognition.unauthorized_alerts.sub_label,
+                    ):
+                        color, thickness = (0, 0, 255), max(thickness, 3)
+                    elif self.config.face_recognition.enabled:
+                        color = (60, 200, 60)
+
                 draw_box_with_label(
                     frame_copy,
                     box[0],

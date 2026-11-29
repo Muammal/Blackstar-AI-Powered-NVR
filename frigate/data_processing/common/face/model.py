@@ -38,6 +38,26 @@ class FaceRecognizer(ABC):
     def classify(self, face_image: np.ndarray) -> tuple[str, float] | None:
         pass
 
+    # Black Star: cosine-similarity median used to calibrate face-to-face
+    # confidence; matches the value each model uses in classify().
+    similarity_median: float = 0.3
+
+    def embed(self, face_image: np.ndarray) -> np.ndarray | None:
+        """Black Star: return the face embedding for one face crop, or None."""
+        embedder = getattr(self, "face_embedder", None)
+
+        if not self.landmark_detector or embedder is None:
+            return None
+
+        img = self.align_face(face_image, face_image.shape[1], face_image.shape[0])
+        embedding: np.ndarray = embedder([img])[0].squeeze()
+        return embedding
+
+    def face_similarity(self, a: np.ndarray, b: np.ndarray) -> float:
+        """Black Star: confidence (0-1) that two embeddings are the same person."""
+        cosine = float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+        return float(similarity_to_confidence(cosine, median=self.similarity_median))
+
     @redirect_output_to_logger(logger, logging.DEBUG)  # type: ignore[misc]
     def init_landmark_detector(self) -> None:
         landmark_model = os.path.join(MODEL_CACHE_DIR, "facedet/landmarkdet.yaml")
@@ -217,6 +237,8 @@ def similarity_to_confidence(
 
 
 class FaceNetRecognizer(FaceRecognizer):
+    similarity_median = 0.5  # same calibration as classify()
+
     def __init__(self, config: FrigateConfig):
         super().__init__(config)
         self.mean_embs: dict[str, np.ndarray] = {}

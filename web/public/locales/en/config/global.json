@@ -1391,6 +1391,42 @@
     "device": {
       "label": "Device",
       "description": "This is an override, to target a specific device. See https://onnxruntime.ai/docs/execution-providers/ for more information"
+    },
+    "unauthorized_alerts": {
+      "label": "Unauthorized person alerts",
+      "description": "Black Star: alert on and track people who are unknown or outside their access period.",
+      "enabled": {
+        "label": "Enable unauthorized person alerts",
+        "description": "Alert when a clearly seen face matches nobody in the Face Library, or matches someone whose access period is not active."
+      },
+      "min_unknown_faces": {
+        "label": "Unknown faces before alert",
+        "description": "Number of clear face captures without a confident match needed before a person is reported as unknown."
+      },
+      "cooldown": {
+        "label": "Cooldown (seconds)",
+        "description": "Minimum time between unauthorized person notifications on the same camera."
+      },
+      "sub_label": {
+        "label": "Event label",
+        "description": "Label shown on people who match nobody in the Face Library. A later confident match replaces it."
+      },
+      "webhook_url": {
+        "label": "Webhook URL",
+        "description": "Optional URL that receives a JSON POST (with the face image) for every unauthorized person alert."
+      },
+      "snapshot_interval": {
+        "label": "Tracking photo interval (seconds)",
+        "description": "While an unauthorized person is visible, save a photo of them this often to follow them through the building. 0 disables."
+      },
+      "link_window": {
+        "label": "Incident linking window (minutes)",
+        "description": "Sightings on any camera within this time whose faces look alike are grouped into one incident."
+      },
+      "retain_days": {
+        "label": "Keep incidents (days)",
+        "description": "Incidents and their tracking photos older than this are deleted."
+      }
     }
   },
   "lpr": {

@@ -251,6 +251,58 @@ class CameraSemanticSearchConfig(FrigateBaseModel):
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
 
 
+class UnauthorizedAlertConfig(FrigateBaseModel):
+    """Black Star: alerts and tracking for people who are not authorized."""
+
+    enabled: bool = Field(
+        default=False,
+        title="Enable unauthorized person alerts",
+        description="Alert when a clearly seen face matches nobody in the Face Library, or matches someone whose access period is not active.",
+    )
+    min_unknown_faces: int = Field(
+        default=3,
+        ge=1,
+        le=12,
+        title="Unknown faces before alert",
+        description="Number of clear face captures without a confident match needed before a person is reported as unknown.",
+    )
+    cooldown: int = Field(
+        default=60,
+        ge=0,
+        title="Cooldown (seconds)",
+        description="Minimum time between unauthorized person notifications on the same camera.",
+    )
+    sub_label: str = Field(
+        default="Unauthorized",
+        min_length=1,
+        title="Event label",
+        description="Label shown on people who match nobody in the Face Library. A later confident match replaces it.",
+    )
+    webhook_url: str | None = Field(
+        default=None,
+        title="Webhook URL",
+        description="Optional URL that receives a JSON POST (with the face image) for every unauthorized person alert.",
+    )
+    snapshot_interval: int = Field(
+        default=10,
+        ge=0,
+        title="Tracking photo interval (seconds)",
+        description="While an unauthorized person is visible, save a photo of them this often to follow them through the building. 0 disables.",
+    )
+    link_window: int = Field(
+        default=30,
+        ge=0,
+        title="Incident linking window (minutes)",
+        description="Sightings on any camera within this time whose faces look alike are grouped into one incident.",
+    )
+    retain_days: int = Field(
+        default=14,
+        ge=1,
+        title="Keep incidents (days)",
+        description="Incidents and their tracking photos older than this are deleted.",
+    )
+
+
 class FaceRecognitionConfig(FrigateBaseModel):
     enabled: bool = Field(
         default=False,
@@ -310,6 +362,11 @@ class FaceRecognitionConfig(FrigateBaseModel):
         default=None,
         title="Device",
         description="This is an override, to target a specific device. See https://onnxruntime.ai/docs/execution-providers/ for more information",
+    )
+    unauthorized_alerts: UnauthorizedAlertConfig = Field(
+        default_factory=UnauthorizedAlertConfig,
+        title="Unauthorized person alerts",
+        description="Black Star: alert on and track people who are unknown or outside their access period.",
     )
 
 

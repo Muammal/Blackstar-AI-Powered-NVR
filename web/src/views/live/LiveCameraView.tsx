@@ -102,6 +102,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useUserPersistence } from "@/hooks/use-user-persistence";
+import AiOverlayView from "@/components/blackstar/AiOverlayView";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import axios from "axios";
@@ -347,6 +348,11 @@ export default function LiveCameraView({
 
   const [showStats, setShowStats] = useState(false);
   const [debug, setDebug] = useState(false);
+  // Black Star: live AI overlay (boxes and labels drawn by the server)
+  const [aiOverlay, setAiOverlay] = useUserPersistence<boolean>(
+    `${camera.name}-ai-overlay`,
+    false,
+  );
 
   useSearchEffect("debug", (value: string) => {
     if (value === "true") {
@@ -695,6 +701,8 @@ export default function LiveCameraView({
               cameraEnabled={cameraEnabled}
               debug={debug}
               setDebug={setDebug}
+              aiOverlay={aiOverlay ?? false}
+              setAiOverlay={setAiOverlay}
             />
           </div>
         </div>
@@ -757,26 +765,30 @@ export default function LiveCameraView({
                     </Stage>
                   </div>
                 )}
-                <LivePlayer
-                  key={camera.name}
-                  className={`${fullscreen ? "*:rounded-none" : ""}`}
-                  windowVisible
-                  showStillWithoutActivity={false}
-                  alwaysShowCameraName={false}
-                  cameraConfig={camera}
-                  playAudio={audio}
-                  playInBackground={playInBackground ?? false}
-                  showStats={showStats}
-                  micEnabled={mic}
-                  iOSCompatFullScreen={isIOS}
-                  preferredLiveMode={preferredLiveMode}
-                  useWebGL={true}
-                  streamName={streamName ?? ""}
-                  pip={pip}
-                  containerRef={containerRef}
-                  setFullResolution={setFullResolution}
-                  onError={handleError}
-                />
+                {aiOverlay ? (
+                  <AiOverlayView camera={camera} />
+                ) : (
+                  <LivePlayer
+                    key={camera.name}
+                    className={`${fullscreen ? "*:rounded-none" : ""}`}
+                    windowVisible
+                    showStillWithoutActivity={false}
+                    alwaysShowCameraName={false}
+                    cameraConfig={camera}
+                    playAudio={audio}
+                    playInBackground={playInBackground ?? false}
+                    showStats={showStats}
+                    micEnabled={mic}
+                    iOSCompatFullScreen={isIOS}
+                    preferredLiveMode={preferredLiveMode}
+                    useWebGL={true}
+                    streamName={streamName ?? ""}
+                    pip={pip}
+                    containerRef={containerRef}
+                    setFullResolution={setFullResolution}
+                    onError={handleError}
+                  />
+                )}
               </div>
             </TransformComponent>
             {camera?.audio?.enabled_in_config &&
@@ -842,6 +854,8 @@ type FrigateCameraFeaturesProps = {
   cameraEnabled: boolean;
   debug: boolean;
   setDebug: (debug: boolean) => void;
+  aiOverlay: boolean;
+  setAiOverlay: (value: boolean) => void;
 };
 function FrigateCameraFeatures({
   camera,
@@ -864,6 +878,8 @@ function FrigateCameraFeatures({
   cameraEnabled,
   debug,
   setDebug,
+  aiOverlay,
+  setAiOverlay,
 }: FrigateCameraFeaturesProps) {
   const { t } = useTranslation(["views/live", "components/dialog"]);
   const { getLocaleDocUrl } = useDocDomain();
@@ -1459,6 +1475,26 @@ function FrigateCameraFeatures({
                     />
                   </div>
                 </div>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <Label
+                      className="mx-0 cursor-pointer text-primary"
+                      htmlFor="ai-overlay"
+                    >
+                      {t("aiOverlay.label")}
+                    </Label>
+                    <Switch
+                      className="ml-1"
+                      id="ai-overlay"
+                      disabled={debug}
+                      checked={aiOverlay}
+                      onCheckedChange={(checked) => setAiOverlay(checked)}
+                    />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {t("aiOverlay.desc")}
+                  </p>
+                </div>
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1817,6 +1853,16 @@ function FrigateCameraFeatures({
                   isChecked={debug}
                   onCheckedChange={(checked) => setDebug(checked)}
                 />
+              </div>
+              <div className="mb-3 flex flex-col">
+                <FilterSwitch
+                  label={t("aiOverlay.label")}
+                  isChecked={aiOverlay}
+                  onCheckedChange={(checked) => setAiOverlay(checked)}
+                />
+                <p className="mx-2 -mt-2 text-sm text-muted-foreground">
+                  {t("aiOverlay.desc")}
+                </p>
               </div>
             </div>
           </>

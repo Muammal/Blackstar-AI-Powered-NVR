@@ -271,7 +271,8 @@
       "anonymous": "anonymous",
       "logout": "Logout",
       "setPassword": "Set Password"
-    }
+    },
+    "security": "Security"
   },
   "toast": {
     "copyUrlToClipboard": "Copied URL to clipboard.",
@@ -321,5 +322,46 @@
   "validation_errors": "Validation Errors",
   "credentialField": {
     "savedPlaceholder": "Saved — leave blank to keep current"
+  },
+  "unauthorizedAlert": {
+    "title": "Unauthorized person",
+    "reason": {
+      "unknown_one": "Face seen {{count}} time without matching anyone in the Face Library.",
+      "unknown_other": "Face seen {{count}} times without matching anyone in the Face Library.",
+      "expired": "{{name}} was recognized, but their access period has ended.",
+      "not_yet_valid": "{{name}} was recognized before their access period starts."
+    },
+    "track": "Track this person",
+    "dismiss": "Dismiss alert",
+    "dismissAll": "Dismiss all",
+    "muteSound": "Mute alert sound",
+    "unmuteSound": "Turn on alert sound"
+  },
+  "security": {
+    "documentTitle": "Security - Black Star",
+    "title": "Security",
+    "empty": "No unauthorized people have been detected.",
+    "disabled": "Unauthorized person alerts are off. Turn them on under face_recognition → unauthorized_alerts in the configuration.",
+    "unknownPerson": "Unknown person",
+    "reasonTitle": {
+      "expired": "{{name}} (access expired)",
+      "not_yet_valid": "{{name}} (not yet valid)"
+    },
+    "reason": {
+      "unknown": "Their face was seen clearly but matches nobody in the Face Library.",
+      "expired": "Recognized as {{name}}, whose access period has ended.",
+      "not_yet_valid": "Recognized as {{name}}, whose access period has not started yet."
+    },
+    "summary": "{{cameras}} camera(s) · {{photos}} photo(s)",
+    "firstSeen": "First seen",
+    "lastSeen": "Last seen",
+    "cameras": "Route",
+    "openEvent": "Event {{number}}",
+    "trackingPhotos_one": "Tracking photo ({{count}})",
+    "trackingPhotos_other": "Tracking photos ({{count}})",
+    "noPhotos": "No tracking photos yet. A photo is taken every few seconds while the person is visible.",
+    "delete": "Delete incident",
+    "deleted": "Incident deleted.",
+    "deleteFailed": "Could not delete the incident."
   }
 }

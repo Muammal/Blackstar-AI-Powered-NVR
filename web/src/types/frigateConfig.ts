@@ -25,6 +25,17 @@ export interface FaceRecognitionConfig {
   unknown_score: number;
   detection_threshold: number;
   recognition_threshold: number;
+  /** Black Star: unauthorized person alerts and tracking */
+  unauthorized_alerts?: {
+    enabled: boolean;
+    min_unknown_faces: number;
+    cooldown: number;
+    sub_label: string;
+    webhook_url: string | null;
+    snapshot_interval: number;
+    link_window: number;
+    retain_days: number;
+  };
 }
 
 export type SearchModel = "jinav1" | "jinav2";

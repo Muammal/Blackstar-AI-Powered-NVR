@@ -15,6 +15,7 @@ from starlette_context.plugins import Plugin
 from frigate.api import app as main_app
 from frigate.api import (
     auth,
+    blackstar,
     camera,
     chat,
     classification,
@@ -139,6 +140,7 @@ def create_fastapi_app(
     app.include_router(auth.router)
     app.include_router(camera.router)
     app.include_router(chat.router)
+    app.include_router(blackstar.router)  # before classification: /faces/access
     app.include_router(classification.router)
     app.include_router(review.router)
     app.include_router(main_app.router)

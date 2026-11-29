@@ -25,8 +25,22 @@ import { LuExternalLink } from "react-icons/lu";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useDocDomain } from "@/hooks/use-doc-domain";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AccessPeriodFields from "@/components/blackstar/AccessPeriodFields";
+import {
+  AccessPeriod,
+  accessWindowFromPeriod,
+  defaultAccessPeriod,
+  isAccessPeriodValid,
+} from "@/components/blackstar/accessPeriod";
+import FaceCameraCapture from "@/components/blackstar/FaceCameraCapture";
 
-const STEPS = ["steps.faceName", "steps.uploadFace", "steps.nextSteps"];
+const STEPS = [
+  "steps.faceName",
+  "steps.accessPeriod",
+  "steps.uploadFace",
+  "steps.nextSteps",
+];
 
 type CreateFaceWizardDialogProps = {
   open: boolean;
@@ -44,10 +58,13 @@ export default function CreateFaceWizardDialog({
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
+  const [access, setAccess] = useState<AccessPeriod>(defaultAccessPeriod);
+  const [uploading, setUploading] = useState(false);
 
   const handleReset = useCallback(() => {
     setStep(0);
     setName("");
+    setAccess(defaultAccessPeriod());
     setOpen(false);
   }, [setOpen]);
 
@@ -57,15 +74,22 @@ export default function CreateFaceWizardDialog({
     (file: File) => {
       const formData = new FormData();
       formData.append("file", file);
+      setUploading(true);
       axios
         .post(`faces/${name}/register`, formData, {
           headers: {
             "Content-Type": "multipart/form-data",
           },
         })
+        // Black Star: save the access period (permanent clears any old one)
+        .then((resp) =>
+          axios
+            .put(`faces/${name}/access`, accessWindowFromPeriod(access))
+            .then(() => resp),
+        )
         .then((resp) => {
           if (resp.status == 200) {
-            setStep(2);
+            setStep(3);
             toast.success(t("toast.success.uploadedImage"), {
               position: "top-center",
             });
@@ -79,9 +103,10 @@ export default function CreateFaceWizardDialog({
           toast.error(t("toast.error.uploadingImageFailed", { errorMessage }), {
             position: "top-center",
           });
-        });
+        })
+        .finally(() => setUploading(false));
     },
-    [name, t],
+    [name, access, t],
   );
 
   // layout
@@ -140,19 +165,51 @@ export default function CreateFaceWizardDialog({
         )}
         {step == 1 && (
           <>
-            <div className="px-8 py-2 text-center text-sm text-secondary-foreground">
-              {t("steps.description.uploadFace", { name })}
+            <div className="text-sm text-secondary-foreground">
+              {t("access.stepDescription", { name })}
             </div>
-            <ImageEntry onSave={onUploadImage}>
-              <div className="flex flex-col-reverse gap-2 py-2 sm:flex-row sm:justify-end">
-                <Button variant="select" type="submit">
-                  {t("button.next", { ns: "common" })}
-                </Button>
-              </div>
-            </ImageEntry>
+            <AccessPeriodFields value={access} onChange={setAccess} />
+            <div className="flex flex-col-reverse gap-2 py-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="select"
+                disabled={!isAccessPeriodValid(access)}
+                onClick={() => setStep(2)}
+              >
+                {t("button.next", { ns: "common" })}
+              </Button>
+            </div>
           </>
         )}
         {step == 2 && (
+          <>
+            <div className="px-8 py-2 text-center text-sm text-secondary-foreground">
+              {t("steps.description.uploadFace", { name })}
+            </div>
+            <Tabs defaultValue="upload">
+              <TabsList className="mb-3">
+                <TabsTrigger value="upload">
+                  {t("capture.tabUpload")}
+                </TabsTrigger>
+                <TabsTrigger value="camera">
+                  {t("capture.tabCamera")}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="upload">
+                <ImageEntry onSave={onUploadImage}>
+                  <div className="flex flex-col-reverse gap-2 py-2 sm:flex-row sm:justify-end">
+                    <Button variant="select" type="submit" disabled={uploading}>
+                      {t("button.next", { ns: "common" })}
+                    </Button>
+                  </div>
+                </ImageEntry>
+              </TabsContent>
+              <TabsContent value="camera">
+                <FaceCameraCapture onCapture={onUploadImage} busy={uploading} />
+              </TabsContent>
+            </Tabs>
+          </>
+        )}
+        {step == 3 && (
           <div className="mt-2">
             {t("toast.success.addFaceLibrary", { name })}
             <p className="py-4 text-sm text-primary-variant">
