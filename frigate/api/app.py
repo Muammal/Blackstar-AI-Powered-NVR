@@ -102,7 +102,7 @@ _PROBE_OUTER_TIMEOUT_SECONDS = 15
     "/", response_class=PlainTextResponse, dependencies=[Depends(allow_public())]
 )
 def is_healthy():
-    return "Frigate is running. Alive and healthy!"
+    return "Black Star is running. Alive and healthy!"
 
 
 @router.get("/config/schema.json", dependencies=[Depends(allow_public())])
@@ -526,7 +526,7 @@ def config_raw():
 
 
 def _go2rtc_config(raw_config: str) -> dict[str, Any]:
-    """Load the go2rtc section with the same loader Frigate and go2rtc startup use.
+    """Load the go2rtc section with the same loader Black Star and go2rtc startup use.
 
     Raises ruamel.yaml.YAMLError when the config cannot be parsed.
     """
@@ -685,7 +685,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
             content=(
                 {
                     "success": False,
-                    "message": "Could not write config file, be sure that Frigate has write permission on the config file.",
+                    "message": "Could not write config file, be sure that Black Star has write permission on the config file.",
                 }
             ),
             status_code=400,
@@ -695,12 +695,12 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
         try:
             restart_frigate()
         except Exception as e:
-            logging.error(f"Error restarting Frigate: {e}")
+            logging.error(f"Error restarting Black Star: {e}")
             return JSONResponse(
                 content=(
                     {
                         "success": True,
-                        "message": "Config successfully saved, unable to restart Frigate",
+                        "message": "Config successfully saved, unable to restart Black Star",
                     }
                 ),
                 status_code=200,
@@ -1207,12 +1207,12 @@ def restart():
     try:
         restart_frigate()
     except Exception as e:
-        logging.error(f"Error restarting Frigate: {e}")
+        logging.error(f"Error restarting Black Star: {e}")
         return JSONResponse(
             content=(
                 {
                     "success": False,
-                    "message": "Unable to restart Frigate.",
+                    "message": "Unable to restart Black Star.",
                 }
             ),
             status_code=500,

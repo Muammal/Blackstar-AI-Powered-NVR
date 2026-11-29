@@ -1,4 +1,4 @@
-"""JSON schema utilities for Frigate."""
+"""JSON schema utilities for Black Star."""
 
 from typing import Any
 

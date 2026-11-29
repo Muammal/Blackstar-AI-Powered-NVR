@@ -443,7 +443,7 @@ class MemryXDetector(DetectionApi):
     def process_yolo(self, class_id, conf, pos):
         """
         Takes in class ID, confidence score, and array of [x, y, w, h] that describes detection position,
-        returns an array that's easily passable back to Frigate.
+        returns an array that's easily passable back to Black Star.
         """
         return [
             class_id,  # class ID

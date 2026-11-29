@@ -1,9 +1,9 @@
 {
   "restart": {
-    "title": "Ali si prepričan, da želiš ponovno zagnati Frigate?",
+    "title": "Ali si prepričan, da želiš ponovno zagnati Black Star?",
     "button": "Ponovni zagon",
     "restarting": {
-      "title": "Frigate se ponovno zaganja",
+      "title": "Black Star se ponovno zaganja",
       "content": "Stran se bo osvežila čez {{countdown}} sekund.",
       "button": "Prisili osvežitev zdaj"
     },

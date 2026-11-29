@@ -104,7 +104,7 @@ class SqliteVecQueueDatabase(SqliteQueueDatabase):
         """Recreate the _info shadow table a legacy vec0 table is missing.
 
         sqlite-vec added _info in 0.1.6 and drops it unconditionally when a
-        table is destroyed, so tables written by Frigate 0.17 and earlier fail
+        table is destroyed, so tables written by Black Star 0.17 and earlier fail
         to drop. An empty stub is enough, and leaving it unseeded keeps the
         table reading as pre-0.1.10 if the drop does not follow.
         """

@@ -1,17 +1,17 @@
 {
   "documentTitle": {
-    "default": "Ρυθμίσεις - Frigate",
-    "authentication": "Ρυθμίσεις ελέγχου ταυτοποίησης - Frigate",
-    "camera": "Ρυθμίσεις Κάμερας - Frigate",
-    "enrichments": "Ρυθμίσεις εμπλουτισμού - Frigate",
-    "masksAndZones": "Ρυθμίσεις Μασκών και Ζωνών - Frigate",
-    "motionTuner": "Ρύθμιση Κίνησης - Frigate",
-    "object": "Επίλυση σφαλμάτων - Frigate",
-    "general": "Ρυθμίσεις UI - Frigate",
-    "frigatePlus": "Ρυθμίσεις Frigate+ - Frigate",
+    "default": "Ρυθμίσεις - Black Star",
+    "authentication": "Ρυθμίσεις ελέγχου ταυτοποίησης - Black Star",
+    "camera": "Ρυθμίσεις Κάμερας - Black Star",
+    "enrichments": "Ρυθμίσεις εμπλουτισμού - Black Star",
+    "masksAndZones": "Ρυθμίσεις Μασκών και Ζωνών - Black Star",
+    "motionTuner": "Ρύθμιση Κίνησης - Black Star",
+    "object": "Επίλυση σφαλμάτων - Black Star",
+    "general": "Ρυθμίσεις UI - Black Star",
+    "frigatePlus": "Ρυθμίσεις Frigate+ - Black Star",
     "notifications": "Ρυθμίσεις Ειδοποιήσεων",
-    "cameraManagement": "Διαχείριση καμερών - Frigate",
-    "cameraReview": "Ρυθμίσεις αξιολόγησης κάμερας - Frigate"
+    "cameraManagement": "Διαχείριση καμερών - Black Star",
+    "cameraReview": "Ρυθμίσεις αξιολόγησης κάμερας - Black Star"
   },
   "masksAndZones": {
     "zones": {

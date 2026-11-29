@@ -16,9 +16,9 @@
     "camera": "Kaamera"
   },
   "documentTitle": {
-    "default": "Frigate reaalajas"
+    "default": "Black Star reaalajas"
   },
-  "documentTitle.withCamera": "{{camera}} - Otseülekanne - Frigate",
+  "documentTitle.withCamera": "{{camera}} - Otseülekanne - Black Star",
   "lowBandwidthMode": "Väikese ribalaiusega režiim",
   "twoWayTalk": {
     "enable": "Lülita kahepoolne kõneside sisse",
@@ -168,10 +168,10 @@
       "description": "Sul pole õigust ühegi selle grupi kaamera vaatamiseks."
     },
     "title": "Ühtegi kaamerat pole seadistatud",
-    "description": "Alustamiseks ühenda mõni kaamera Frigate'iga.",
+    "description": "Alustamiseks ühenda mõni kaamera Black Star'iga.",
     "default": {
       "title": "Ühtegi kaamerat pole seadistatud",
-      "description": "Alustamiseks ühenda mõni kaamera Frigate'iga.",
+      "description": "Alustamiseks ühenda mõni kaamera Black Star'iga.",
       "buttonText": "Lisa kaamera"
     },
     "group": {

@@ -1,0 +1,7 @@
+# Only send the built UI and the Python package to the build.
+*
+!web/dist/**
+!frigate/**
+!LICENSE
+frigate/test/**
+**/__pycache__/**

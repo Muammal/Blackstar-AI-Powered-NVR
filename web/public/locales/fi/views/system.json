@@ -27,15 +27,15 @@
     }
   },
   "documentTitle": {
-    "cameras": "Kameroiden tilastot - Frigate",
+    "cameras": "Kameroiden tilastot - Black Star",
     "storage": "Tallenteiden tilastot - Fgirage",
-    "general": "Yleiset tilastot - Frigate",
-    "enrichments": "Rikastetut tilastot - Frigate",
+    "general": "Yleiset tilastot - Black Star",
+    "enrichments": "Rikastetut tilastot - Black Star",
     "logs": {
-      "frigate": "Frigaten lokit - Frigate",
-      "go2rtc": "Go2RTC lokit - Frigate",
-      "nginx": "Nginx lokit - Frigate",
-      "websocket": "Viestilokit - Frigate"
+      "frigate": "Frigaten lokit - Black Star",
+      "go2rtc": "Go2RTC lokit - Black Star",
+      "nginx": "Nginx lokit - Black Star",
+      "websocket": "Viestilokit - Black Star"
     }
   },
   "title": "Järjestelmä",

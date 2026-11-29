@@ -1,14 +1,14 @@
 {
   "documentTitle": {
-    "cameras": "Cameras Stats - Frigate",
-    "storage": "Storage Stats - Frigate",
-    "general": "General Stats - Frigate",
-    "enrichments": "Enrichments Stats - Frigate",
+    "cameras": "Cameras Stats - Black Star",
+    "storage": "Storage Stats - Black Star",
+    "general": "General Stats - Black Star",
+    "enrichments": "Enrichments Stats - Black Star",
     "logs": {
-      "frigate": "Frigate Logs - Frigate",
-      "go2rtc": "Go2RTC Logs - Frigate",
-      "nginx": "Nginx Logs - Frigate",
-      "websocket": "Messages Logs - Frigate"
+      "frigate": "Black Star Logs - Black Star",
+      "go2rtc": "Go2RTC Logs - Black Star",
+      "nginx": "Nginx Logs - Black Star",
+      "websocket": "Messages Logs - Black Star"
     }
   },
   "title": "System",
@@ -127,7 +127,7 @@
     "overview": "Overview",
     "recordings": {
       "title": "Recordings",
-      "tips": "This value represents the total storage used by the recordings in Frigate's database. Frigate does not track storage usage for all files on your disk.",
+      "tips": "This value represents the total storage used by the recordings in Black Star's database. Black Star does not track storage usage for all files on your disk.",
       "earliestRecording": "Earliest recording available:"
     },
     "shm": {
@@ -147,7 +147,7 @@
       "bandwidth": "Bandwidth",
       "unused": {
         "title": "Unused",
-        "tips": "This value may not accurately represent the free space available to Frigate if you have other files stored on your drive beyond Frigate's recordings. Frigate does not track storage usage outside of its recordings."
+        "tips": "This value may not accurately represent the free space available to Black Star if you have other files stored on your drive beyond Black Star's recordings. Black Star does not track storage usage outside of its recordings."
       }
     }
   },

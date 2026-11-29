@@ -57,15 +57,15 @@
     "detectIsVerySlow": "{{detect}} ช้ามาก ({{speed}} มิลลิวินาที)"
   },
   "documentTitle": {
-    "cameras": "ข้อมูลกล้อง - Frigate",
-    "storage": "สถิติคลังข้อมูล - Frigate",
-    "general": "สถิติทั่วไป - Frigate",
-    "enrichments": "สถิติเพิ่มเติม - Frigate",
+    "cameras": "ข้อมูลกล้อง - Black Star",
+    "storage": "สถิติคลังข้อมูล - Black Star",
+    "general": "สถิติทั่วไป - Black Star",
+    "enrichments": "สถิติเพิ่มเติม - Black Star",
     "logs": {
-      "frigate": "Frigate Logs - Frigate",
-      "go2rtc": "Logs ของ Go2RTC - Frigate",
-      "nginx": "Logs ของ Nginx - Frigate",
-      "websocket": "ประวัติข้อความ - Frigate"
+      "frigate": "Black Star Logs - Black Star",
+      "go2rtc": "Logs ของ Go2RTC - Black Star",
+      "nginx": "Logs ของ Nginx - Black Star",
+      "websocket": "ประวัติข้อความ - Black Star"
     }
   },
   "logs": {

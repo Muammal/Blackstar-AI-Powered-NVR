@@ -1,13 +1,13 @@
 {
   "documentTitle": {
-    "cameras": "Statusi kamera - Frigate",
-    "storage": "Statistika skladištenja - Frigate",
+    "cameras": "Statusi kamera - Black Star",
+    "storage": "Statistika skladištenja - Black Star",
     "general": "Општа статистика - Фригејт",
-    "enrichments": "Statistika obogaćivanja - Frigate",
+    "enrichments": "Statistika obogaćivanja - Black Star",
     "logs": {
-      "frigate": "Frigate logovi - Frigate",
-      "go2rtc": "Go2RTC dnevnici - Frigate",
-      "nginx": "Nginx logovi - Frigate"
+      "frigate": "Black Star logovi - Black Star",
+      "go2rtc": "Go2RTC dnevnici - Black Star",
+      "nginx": "Nginx logovi - Black Star"
     }
   },
   "title": "Sistem",

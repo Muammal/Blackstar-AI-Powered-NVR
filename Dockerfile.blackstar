@@ -1,0 +1,21 @@
+# Black Star NVR
+# Rebranded web UI and backend messages layered on the upstream Frigate 0.18.3
+# TensorRT (NVIDIA) image. Pinned by digest so rebuilds are reproducible.
+#
+# Build:  web: npm ci && npm run build   (then move dist/BASE_PATH/monacoeditorwork/* into dist/assets)
+#         docker build -f Dockerfile.blackstar -t blackstar-nvr:0.18.3 .
+FROM ghcr.io/blakeblackshear/frigate@sha256:e1576bbceb8bfd4f954a9f67190bb350f99ff2398a1db75fb8b5241d31f3fd9b
+
+# Replace the whole web UI so no upstream-branded asset survives.
+RUN rm -rf /opt/frigate/web
+COPY web/dist/ /opt/frigate/web/
+
+# Backend: rebranded user-facing strings and the Birdseye logo.
+COPY frigate/ /opt/frigate/frigate/
+
+# MIT licence of the upstream Frigate code must ship with every copy.
+COPY LICENSE /opt/frigate/LICENSE-frigate
+
+LABEL org.opencontainers.image.title="Black Star NVR" \
+      org.opencontainers.image.description="Black Star NVR, based on Frigate 0.18.3 (MIT)" \
+      org.opencontainers.image.version="0.18.3"

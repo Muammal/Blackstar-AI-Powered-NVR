@@ -1,11 +1,11 @@
 {
   "documentTitle": {
-    "cameras": "Estatísticas de cámaras - Frigate",
-    "storage": "Estatísticas de Almacenamento - Frigate",
-    "general": "Estatísticas Xerais - Frigate",
-    "enrichments": "Estatísticas complementarias - Frigate",
+    "cameras": "Estatísticas de cámaras - Black Star",
+    "storage": "Estatísticas de Almacenamento - Black Star",
+    "general": "Estatísticas Xerais - Black Star",
+    "enrichments": "Estatísticas complementarias - Black Star",
     "logs": {
-      "frigate": "Rexistros de Frigate - Frigate"
+      "frigate": "Rexistros de Black Star - Black Star"
     }
   },
   "title": "Sistema",

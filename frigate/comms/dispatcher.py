@@ -1,4 +1,4 @@
-"""Handle communication between Frigate and other applications."""
+"""Handle communication between Black Star and other applications."""
 
 import datetime
 import json
@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 
 class Dispatcher:
-    """Handle communication between Frigate and communicators."""
+    """Handle communication between Black Star and communicators."""
 
     def __init__(
         self,
@@ -450,7 +450,7 @@ class Dispatcher:
         return applied
 
     def restore_runtime_state(self) -> None:
-        """Replay persisted runtime overrides once Frigate startup completes.
+        """Replay persisted runtime overrides once Black Star startup completes.
 
         Called after every ``config_updater`` subscriber is up so the resulting
         broadcasts are not dropped by ZMQ PUB/SUB.

@@ -1,13 +1,13 @@
 {
   "restart": {
-    "title": "Вы уверены, что хотите перезапустить Frigate?",
+    "title": "Вы уверены, что хотите перезапустить Black Star?",
     "button": "Перезапуск",
     "restarting": {
-      "title": "Frigate перезапускается",
+      "title": "Black Star перезапускается",
       "content": "Эта страница перезагрузится через {{countdown}} сек.",
       "button": "Принудительная перезагрузка"
     },
-    "description": "Это перезагрузки перезагрузит Frigate."
+    "description": "Это перезагрузки перезагрузит Black Star."
   },
   "explore": {
     "plus": {

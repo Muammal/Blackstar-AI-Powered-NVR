@@ -78,8 +78,9 @@
     --ring: hsla(0, 0%, 25%, 0%);
     --ring: 0 0% 25% 0%;
 
-    --selected: hsl(228, 89%, 63%);
-    --selected: 228 89% 63%;
+    /* Black Star: monochrome highlight instead of Frigate blue */
+    --selected: hsl(0, 0%, 30%);
+    --selected: 0 0% 30%;
 
     --selected-foreground: hsl(0 0% 100%);
     --selected-foreground: 0 0% 100%;
@@ -181,5 +182,12 @@
 
     --ring: hsla(0, 0%, 25%, 0%);
     --ring: 0 0% 25% 0%;
+
+    /* Black Star: mid-grey keeps white-on-highlight text readable on black */
+    --selected: hsl(0, 0%, 50%);
+    --selected: 0 0% 50%;
+
+    --selected-foreground: hsl(0 0% 100%);
+    --selected-foreground: 0 0% 100%;
   }
 }

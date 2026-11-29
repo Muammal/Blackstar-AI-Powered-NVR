@@ -1151,7 +1151,7 @@ def apply_go2rtc_ffmpeg_config(
 ) -> list[str]:
     """Set go2rtc's ffmpeg binary for startup.
 
-    Unless arbitrary exec is enabled, `ffmpeg.bin` is forced to Frigate's ffmpeg
+    Unless arbitrary exec is enabled, `ffmpeg.bin` is forced to Black Star's ffmpeg
     and `ngrok` is removed. Templates in the saved config are kept.
 
     Returns:

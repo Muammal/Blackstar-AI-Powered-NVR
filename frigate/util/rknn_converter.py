@@ -1,4 +1,4 @@
-"""RKNN model conversion utility for Frigate."""
+"""RKNN model conversion utility for Black Star."""
 
 import logging
 import os
