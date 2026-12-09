@@ -495,6 +495,9 @@ Recordings are usually not backed up; size the RAID for the retention period ins
   Before go-live: get the legal basis or consent for enrolment, put up CCTV and face-recognition
   signage, set `retain_days` and recording retention to the customer's policy, and delete people
   from the Face Library when they leave. All face data stays on the server.
+- **No calls home**: the update check (`telemetry.version_check`) is off by default. The only
+  outbound connections are first-start model downloads and, if set, the alert webhook and the
+  iPhone push relay.
 
 ---
 

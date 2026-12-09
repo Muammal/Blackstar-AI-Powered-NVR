@@ -40,7 +40,9 @@ class TelemetryConfig(FrigateBaseModel):
         description="Options to enable/disable collection of various system and GPU statistics.",
     )
     version_check: bool = Field(
-        default=True,
+        # Black Star: off by default; client servers are usually offline and the
+        # release feed is private, so the check would only fail or leak.
+        default=False,
         title="Version check",
-        description="Enable an outbound check to detect if a newer Black Star version is available.",
+        description="Enable an outbound check to detect if a newer Black Star version is available. Off by default.",
     )

@@ -333,7 +333,7 @@ class UnauthorizedAlertConfig(FrigateBaseModel):
     public_url: EnvString | None = Field(
         default=None,
         title="NVR address for alert links",
-        description="Address phones use to open the NVR, e.g. https://192.168.0.110:8971. Tapping an alert opens the incident there. May use {FRIGATE_*} variables.",
+        description="Address phones use to open the NVR, e.g. https://192.168.1.10:8971. Tapping an alert opens the incident there. May use {FRIGATE_*} variables.",
     )
 
 
