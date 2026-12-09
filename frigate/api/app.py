@@ -309,6 +309,12 @@ def config(request: Request):
     # redact proxy secret
     redact_credential(config["proxy"], "auth_secret")
 
+    # Black Star: redact alert delivery secrets (webhook URLs and ntfy topics
+    # work like passwords, ntfy tokens are credentials)
+    alerts_cfg = config.get("face_recognition", {}).get("unauthorized_alerts", {})
+    for key in ("webhook_url", "ntfy_url", "ntfy_token"):
+        redact_credential(alerts_cfg, key)
+
     # redact genai api keys
     for _genai_name, genai_cfg in config.get("genai", {}).items():
         if isinstance(genai_cfg, dict):

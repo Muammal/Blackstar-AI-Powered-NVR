@@ -35,6 +35,10 @@ export interface FaceRecognitionConfig {
     snapshot_interval: number;
     link_window: number;
     retain_days: number;
+    ntfy_url?: string | null;
+    ntfy_token?: string | null;
+    ntfy_priority?: number;
+    public_url?: string | null;
   };
 }
 

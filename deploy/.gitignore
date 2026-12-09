@@ -1,0 +1,6 @@
+# site-specific files: passwords, tokens, recordings, faces - never commit
+.env
+config/*
+!config/config.yml.example
+storage/
+ntfy/

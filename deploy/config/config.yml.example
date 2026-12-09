@@ -1,0 +1,92 @@
+# Black Star NVR - starter configuration. Copy to config.yml.
+# Everything here can also be changed later in the web UI (Settings).
+# Values in {FRIGATE_...} come from ../.env.
+
+mqtt:
+  enabled: false # set true and add host/user/password to publish events to MQTT
+
+# Object detection. OpenVINO on the CPU works on any x86 server out of the box
+# (about 10 ms per frame on a current Core i7). See README "Sizing" for GPU options.
+detectors:
+  ov:
+    type: openvino
+    device: CPU
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+# NVIDIA GPU video decoding for every camera
+ffmpeg:
+  hwaccel_args: preset-nvidia
+
+# Face recognition: enrol people in Face Library (guided scan from any camera).
+face_recognition:
+  enabled: true
+  model_size: large # large = ArcFace on the GPU; small = CPU model (lower accuracy)
+  unauthorized_alerts:
+    enabled: true
+    min_unknown_faces: 3 # clear unknown face captures before an alert
+    cooldown: 60 # seconds between notifications per camera
+    snapshot_interval: 10 # tracking photo of a flagged person every N seconds
+    link_window: 30 # minutes: sightings on other cameras join the same incident
+    retain_days: 14 # incidents, face crops and tracking photos are deleted after this
+    # webhook_url: https://example.com/blackstar-alert  # JSON + face image to any system
+    ntfy_url: http://ntfy/security-alerts
+    ntfy_token: "{FRIGATE_NTFY_TOKEN}"
+    ntfy_priority: 5
+    public_url: "{FRIGATE_PUBLIC_URL}"
+
+record:
+  enabled: true
+  continuous:
+    days: 7 # 24/7 footage
+  motion:
+    days: 14 # footage with motion
+  alerts:
+    retain:
+      days: 30
+  detections:
+    retain:
+      days: 30
+
+snapshots:
+  enabled: true
+  retain:
+    default: 30
+
+# One go2rtc stream per camera stream: the NVR connects to each camera once and
+# shares it for recording, detection and live view.
+go2rtc:
+  streams:
+    entrance: "rtsp://{FRIGATE_CAM1_USER}:{FRIGATE_CAM1_PASSWORD}@192.168.1.64:554/Streaming/Channels/101" # main (Hikvision path)
+    entrance_sub: "rtsp://{FRIGATE_CAM1_USER}:{FRIGATE_CAM1_PASSWORD}@192.168.1.64:554/Streaming/Channels/102" # sub-stream
+    # Dahua: rtsp://user:pass@IP:554/cam/realmonitor?channel=1&subtype=0  (subtype=1 = sub-stream)
+
+cameras:
+  entrance:
+    friendly_name: Main Entrance
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/entrance
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/entrance_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    live:
+      streams:
+        Main: entrance
+        Sub: entrance_sub
+    detect:
+      enabled: true
+      width: 1280 # match the sub-stream resolution
+      height: 720
+      fps: 5
+    objects:
+      track: [person]
+
+version: 0.18-0

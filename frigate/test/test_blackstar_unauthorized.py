@@ -25,7 +25,17 @@ from frigate.data_processing.common.face.unauthorized import (
 THRESHOLD = 0.9
 
 
-def record(tracker, oid, name, score, now, access_reason=None, camera="cam", min_faces=3, cooldown=60):
+def record(
+    tracker,
+    oid,
+    name,
+    score,
+    now,
+    access_reason=None,
+    camera="cam",
+    min_faces=3,
+    cooldown=60,
+):
     return tracker.record_face(
         oid,
         camera,
@@ -80,14 +90,21 @@ class TestUnauthorizedTracker(unittest.TestCase):
 
     def test_cooldown_per_camera(self):
         t = UnauthorizedTracker()
-        self.assertEqual(record(t, "a", "unknown", 0.1, 0, min_faces=1).action, AlertAction.alert)
-        self.assertEqual(record(t, "b", "unknown", 0.1, 30, min_faces=1).action, AlertAction.suppressed)
+        self.assertEqual(
+            record(t, "a", "unknown", 0.1, 0, min_faces=1).action, AlertAction.alert
+        )
+        self.assertEqual(
+            record(t, "b", "unknown", 0.1, 30, min_faces=1).action,
+            AlertAction.suppressed,
+        )
         self.assertTrue(t.is_flagged("b"))  # still labelled and tracked
         self.assertEqual(
             record(t, "c", "unknown", 0.1, 30, camera="other", min_faces=1).action,
             AlertAction.alert,
         )
-        self.assertEqual(record(t, "d", "unknown", 0.1, 61, min_faces=1).action, AlertAction.alert)
+        self.assertEqual(
+            record(t, "d", "unknown", 0.1, 61, min_faces=1).action, AlertAction.alert
+        )
 
     def test_snapshot_interval(self):
         t = UnauthorizedTracker()
@@ -103,13 +120,67 @@ class TestUnauthorizedTracker(unittest.TestCase):
 
 class TestLabels(unittest.TestCase):
     def test_labels(self):
-        self.assertEqual(unauthorized_label(REASON_UNKNOWN, None, "Unauthorized"), "Unauthorized")
-        self.assertEqual(unauthorized_label(ACCESS_EXPIRED, "Jane", "X"), "Jane (access expired)")
-        self.assertEqual(unauthorized_label(ACCESS_NOT_YET_VALID, "Jane", "X"), "Jane (not yet valid)")
+        self.assertEqual(
+            unauthorized_label(REASON_UNKNOWN, None, "Unauthorized"), "Unauthorized"
+        )
+        self.assertEqual(
+            unauthorized_label(ACCESS_EXPIRED, "Jane", "X"), "Jane (access expired)"
+        )
+        self.assertEqual(
+            unauthorized_label(ACCESS_NOT_YET_VALID, "Jane", "X"),
+            "Jane (not yet valid)",
+        )
         self.assertTrue(is_unauthorized_label("Unauthorized", "Unauthorized"))
         self.assertTrue(is_unauthorized_label("Jane (access expired)", "Unauthorized"))
         self.assertFalse(is_unauthorized_label("Jane", "Unauthorized"))
         self.assertFalse(is_unauthorized_label(None, "Unauthorized"))
+
+
+class TestNtfy(unittest.TestCase):
+    def test_headers(self):
+        import base64
+
+        from frigate.data_processing.common.face.ntfy import encode_header, ntfy_headers
+
+        payload = {
+            "camera": "front_door",
+            "reason": "unknown",
+            "unknown_faces": 3,
+            "timestamp": 0,
+            "incident_id": "100-abc",
+            "incident_cameras": ["front_door", "lobby"],
+        }
+        h = ntfy_headers(
+            payload,
+            "Front Door",
+            priority=5,
+            token="tk_x",
+            public_url="https://nvr:8971/",
+        )
+        self.assertEqual(h["Title"], "Unauthorized person at Front Door")
+        self.assertIn("3 times", h["Message"])
+        self.assertIn("Also seen on: lobby", h["Message"])
+        self.assertEqual(h["Priority"], "5")
+        self.assertEqual(h["Tags"], "rotating_light")
+        self.assertEqual(h["Click"], "https://nvr:8971/security?incident=100-abc")
+        self.assertEqual(h["Authorization"], "Bearer tk_x")
+        self.assertEqual(h["Filename"], "unauthorized-front_door.jpg")
+
+        plain = ntfy_headers(payload, "Front Door", with_image=False)
+        self.assertNotIn("Filename", plain)
+        self.assertNotIn("Click", plain)
+        self.assertNotIn("Authorization", plain)
+
+        # non-ASCII (e.g. Arabic) names are RFC 2047 encoded and latin-1 safe
+        expired = ntfy_headers({**payload, "reason": "expired", "name": "علي"}, "Lobby")
+        expired["Title"].encode("latin-1")
+        encoded = expired["Title"]
+        self.assertTrue(encoded.startswith("=?UTF-8?B?") and encoded.endswith("?="))
+        self.assertEqual(
+            base64.b64decode(encoded[10:-2]).decode("utf-8"),
+            "Access expired: علي at Lobby",
+        )
+        self.assertEqual(encode_header("plain"), "plain")
 
 
 class TestPose(unittest.TestCase):
@@ -139,9 +210,23 @@ class TestIncidentLinker(unittest.TestCase):
     def test_links_similar_faces_within_window(self):
         linker = IncidentLinker()
         face = np.array([1.0, 0.0, 0.0])
-        first, new1 = linker.assign(0, window=600, embedding=face, similarity=self.sim, threshold=0.8)
-        same, new2 = linker.assign(100, window=600, embedding=np.array([0.95, 0.1, 0.0]), similarity=self.sim, threshold=0.8)
-        other, new3 = linker.assign(120, window=600, embedding=np.array([0.0, 1.0, 0.0]), similarity=self.sim, threshold=0.8)
+        first, new1 = linker.assign(
+            0, window=600, embedding=face, similarity=self.sim, threshold=0.8
+        )
+        same, new2 = linker.assign(
+            100,
+            window=600,
+            embedding=np.array([0.95, 0.1, 0.0]),
+            similarity=self.sim,
+            threshold=0.8,
+        )
+        other, new3 = linker.assign(
+            120,
+            window=600,
+            embedding=np.array([0.0, 1.0, 0.0]),
+            similarity=self.sim,
+            threshold=0.8,
+        )
         self.assertTrue(new1)
         self.assertEqual((same, new2), (first, False))
         self.assertNotEqual(other, first)
@@ -182,9 +267,71 @@ class TestAccess(unittest.TestCase):
             self.assertEqual(reader.status("Jane", 250), ACCESS_EXPIRED)
             store.rename("Jane", "Jane D")
             self.assertIsNone(reader.get("Jane"))
-            self.assertEqual(reader.get("Jane D"), {"valid_from": 100, "valid_until": 200})
+            self.assertEqual(
+                reader.get("Jane D"), {"valid_from": 100, "valid_until": 200}
+            )
             store.set("Jane D", None, None)  # permanent
             self.assertIsNone(reader.status("Jane D", 10**10))
+
+    def test_deleting_last_photo_drops_access_period(self):
+        """A new person enrolled under a deleted name must not inherit its pass."""
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        import frigate.api.classification as classification_api
+        from frigate.api.defs.request.classification_body import (
+            DeleteFaceImagesBody,
+        )
+
+        with tempfile.TemporaryDirectory() as d:
+            face_dir = os.path.join(d, "faces")
+            access_path = os.path.join(d, "face_access.json")
+            for name, photos in (
+                ("Visitor", ["a.webp"]),
+                ("Staff", ["b.webp", "c.webp"]),
+            ):
+                os.makedirs(os.path.join(face_dir, name))
+                for photo in photos:
+                    open(os.path.join(face_dir, name, photo), "w").close()
+
+            store = FaceAccessStore(access_path)
+            store.set("Visitor", 100, 200)
+            store.set("Staff", 100, 200)
+
+            def delete_face_ids(name: str, ids: list[str]) -> None:
+                folder = os.path.join(face_dir, name)
+                for i in ids:
+                    os.remove(os.path.join(folder, i))
+                if not os.listdir(folder):
+                    os.rmdir(folder)
+
+            request = SimpleNamespace(
+                app=SimpleNamespace(
+                    frigate_config=SimpleNamespace(
+                        face_recognition=SimpleNamespace(enabled=True)
+                    ),
+                    embeddings=SimpleNamespace(delete_face_ids=delete_face_ids),
+                )
+            )
+
+            with (
+                patch.object(classification_api, "FACE_DIR", face_dir),
+                patch.object(
+                    classification_api,
+                    "FaceAccessStore",
+                    lambda: FaceAccessStore(access_path),
+                ),
+            ):
+                classification_api.deregister_faces(
+                    request, "Visitor", DeleteFaceImagesBody(ids=["a.webp"])
+                )
+                classification_api.deregister_faces(
+                    request, "Staff", DeleteFaceImagesBody(ids=["b.webp"])
+                )
+
+            reader = FaceAccessStore(access_path)
+            self.assertIsNone(reader.get("Visitor"))  # last photo gone
+            self.assertIsNotNone(reader.get("Staff"))  # still enrolled
 
 
 class TestIncidentStore(unittest.TestCase):
@@ -195,9 +342,33 @@ class TestIncidentStore(unittest.TestCase):
             face_path = store.image_path("100-abc", "face-e1.webp")
             self.assertTrue(os.path.isdir(os.path.dirname(face_path)))
             open(face_path, "wb").close()
-            store.record_detection("100-abc", is_new=True, now=100, camera="door", event_id="e1", reason="unknown", name=None, face_file="face-e1.webp")
-            store.add_sighting("100-abc", now=110, camera="hall", event_id="e1", file_name="110.000-hall.jpg")
-            store.record_detection("100-abc", is_new=False, now=200, camera="lab", event_id="e2", reason="unknown", name=None, face_file="face-e2.webp")
+            store.record_detection(
+                "100-abc",
+                is_new=True,
+                now=100,
+                camera="door",
+                event_id="e1",
+                reason="unknown",
+                name=None,
+                face_file="face-e1.webp",
+            )
+            store.add_sighting(
+                "100-abc",
+                now=110,
+                camera="hall",
+                event_id="e1",
+                file_name="110.000-hall.jpg",
+            )
+            store.record_detection(
+                "100-abc",
+                is_new=False,
+                now=200,
+                camera="lab",
+                event_id="e2",
+                reason="unknown",
+                name=None,
+                face_file="face-e2.webp",
+            )
             incident = store.get("100-abc")
             self.assertEqual(incident["cameras"], ["door", "hall", "lab"])
             self.assertEqual(incident["events"], ["e1", "e2"])

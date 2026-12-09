@@ -62,13 +62,10 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    alias: {
-      "testing-library": path.resolve(
-        __dirname,
-        "./__test__/testing-library.js",
-      ),
-    },
-    setupFiles: ["./__test__/test-setup.ts"],
+    // unit tests live next to the code; e2e/ holds Playwright browser specs,
+    // which run with `npm run e2e`, not vitest
+    include: ["src/**/*.test.{ts,tsx}"],
+    exclude: ["e2e/**", "node_modules/**"],
     includeSource: ["src/**/*.{js,jsx,ts,tsx}"],
     coverage: {
       reporter: ["text-summary", "text"],

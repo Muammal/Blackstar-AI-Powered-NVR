@@ -27,6 +27,7 @@ from frigate.config import FrigateConfig
 from frigate.data_processing.common.face.access import FaceAccessStore
 from frigate.data_processing.common.face.incidents import IncidentStore
 from frigate.data_processing.common.face.model import FaceRecognizer
+from frigate.data_processing.common.face.ntfy import send_ntfy
 from frigate.data_processing.common.face.unauthorized import (
     REASON_UNKNOWN,
     AlertAction,
@@ -70,7 +71,12 @@ class UnauthorizedMonitor:
         self.linker = IncidentLinker()
         self.access = FaceAccessStore()
         self.incidents = IncidentStore()
-        self._last_cleanup = 0.0
+
+        # retention runs on a timer, not only when a new alert arrives, so a
+        # quiet site still deletes old face crops and tracking photos
+        threading.Thread(
+            target=self._cleanup_loop, name="unauthorized_cleanup", daemon=True
+        ).start()
 
     @property
     def settings(self):  # type: ignore[no-untyped-def]
@@ -130,7 +136,9 @@ class UnauthorizedMonitor:
             (object_id, label, score), EventMetadataTypeEnum.sub_label.value
         )
 
-        incident_id, is_new = self._link_incident(decision.reason, decision.name, face_frame, now)
+        incident_id, is_new = self._link_incident(
+            decision.reason, decision.name, face_frame, now
+        )
         self.tracker.set_incident(object_id, incident_id)
 
         face_file = f"face-{object_id}.webp"
@@ -154,8 +162,6 @@ class UnauthorizedMonitor:
             name=decision.name,
             face_file=face_file or None,
         )
-
-        self._maybe_cleanup(now)
 
         if decision.action == AlertAction.suppressed:
             logger.info(
@@ -186,12 +192,14 @@ class UnauthorizedMonitor:
         # the dispatcher relays this to the web UI, push notifications and MQTT
         self.requestor.send_data(TOPIC, json.dumps(payload))
 
+        ok, jpg = cv2.imencode(".jpg", face_frame)
+        face_jpg = jpg.tobytes() if ok else b""
+
         if settings.webhook_url:
             webhook_payload = dict(payload)
-            ok, jpg = cv2.imencode(".jpg", face_frame)
-            if ok:
+            if face_jpg:
                 webhook_payload["image_jpeg_base64"] = base64.b64encode(
-                    jpg.tobytes()
+                    face_jpg
                 ).decode("ascii")
             threading.Thread(
                 target=_post_webhook,
@@ -200,7 +208,27 @@ class UnauthorizedMonitor:
                 daemon=True,
             ).start()
 
-    def on_frame(self, obj_data: dict[str, Any], yuv_frame: np.ndarray, now: float) -> None:
+        if settings.ntfy_url:
+            camera_config = self.config.cameras.get(camera)
+            camera_name = (
+                getattr(camera_config, "friendly_name", None)
+                or camera.replace("_", " ").title()
+            )
+            threading.Thread(
+                target=send_ntfy,
+                args=(settings.ntfy_url, payload, camera_name, face_jpg),
+                kwargs={
+                    "priority": settings.ntfy_priority,
+                    "token": settings.ntfy_token,
+                    "public_url": settings.public_url,
+                },
+                name="unauthorized_ntfy",
+                daemon=True,
+            ).start()
+
+    def on_frame(
+        self, obj_data: dict[str, Any], yuv_frame: np.ndarray, now: float
+    ) -> None:
         """Save a tracking photo of a flagged person every ``snapshot_interval``."""
         settings = self.settings
         object_id = obj_data.get("id", "")
@@ -221,7 +249,9 @@ class UnauthorizedMonitor:
             if box:
                 x1, y1, x2, y2 = (int(v) for v in box)
                 cv2.rectangle(frame, (x1, y1), (x2, y2), RED, 3)
-                label = unauthorized_label(state.reason or REASON_UNKNOWN, state.name, settings.sub_label)
+                label = unauthorized_label(
+                    state.reason or REASON_UNKNOWN, state.name, settings.sub_label
+                )
                 cv2.putText(
                     frame,
                     label,
@@ -242,7 +272,9 @@ class UnauthorizedMonitor:
             )
             if frame.shape[1] > MAX_SNAPSHOT_WIDTH:
                 scale = MAX_SNAPSHOT_WIDTH / frame.shape[1]
-                frame = cv2.resize(frame, (MAX_SNAPSHOT_WIDTH, int(frame.shape[0] * scale)))
+                frame = cv2.resize(
+                    frame, (MAX_SNAPSHOT_WIDTH, int(frame.shape[0] * scale))
+                )
 
             file_name = f"{now:.3f}-{camera}.jpg"
             if not cv2.imwrite(
@@ -291,14 +323,13 @@ class UnauthorizedMonitor:
             threshold=self.config.face_recognition.unknown_score,
         )
 
-    def _maybe_cleanup(self, now: float) -> None:
-        if now - self._last_cleanup < CLEANUP_EVERY:
-            return
-        self._last_cleanup = now
-        retain_days = self.settings.retain_days
-        threading.Thread(
-            target=self.incidents.cleanup,
-            args=(retain_days,),
-            name="unauthorized_cleanup",
-            daemon=True,
-        ).start()
+    def _cleanup_loop(self) -> None:
+        """Delete incidents older than ``retain_days``: at start-up, then hourly."""
+        while True:
+            try:
+                removed = self.incidents.cleanup(self.settings.retain_days)
+                if removed:
+                    logger.info(f"Deleted {removed} expired unauthorized incidents.")
+            except Exception as e:
+                logger.warning(f"Unauthorized incident cleanup failed: {e}")
+            time.sleep(CLEANUP_EVERY)

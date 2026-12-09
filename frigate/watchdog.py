@@ -130,7 +130,9 @@ class FrigateWatchdog(threading.Thread):
                     detector.detect_process is not None
                     and not detector.detect_process.is_alive()
                 ):
-                    logger.info("Detection appears to have stopped. Exiting Black Star...")
+                    logger.info(
+                        "Detection appears to have stopped. Exiting Black Star..."
+                    )
                     restart_frigate()
 
             for entry in self._monitored:

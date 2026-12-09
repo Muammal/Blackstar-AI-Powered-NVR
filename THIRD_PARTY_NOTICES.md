@@ -43,3 +43,16 @@ FFmpeg, go2rtc, nginx and others) and downloads AI model files at runtime.
 Each is covered by its own licence, found in the package metadata or the
 component's source. Model files in particular may restrict commercial use;
 review them before commercial distribution.
+
+Components that need attention when the product is sold or shipped:
+
+| Component | Where | Licence | What it requires |
+|-----------|-------|---------|------------------|
+| FFmpeg 8 (static build, `--enable-gpl --enable-version3`, includes x264) | in the image, `/usr/lib/ffmpeg` | GPL v3 | Runs as a separate program. Ship this notice and offer the corresponding FFmpeg source (https://ffmpeg.org, build scripts at https://github.com/BtbN/FFmpeg-Builds) on request. |
+| ArcFace face embedding model (`arcface.onnx`, used by `model_size: large`) | downloaded on first start to `/config/model_cache/facedet` | InsightFace pretrained weights: **non-commercial research use only** | **Not cleared for commercial use.** Buy a commercial licence from InsightFace, or replace the model before selling. |
+| FaceNet model (`facenet.tflite`, used by `model_size: small`) and the face detector / landmark models | downloaded on first start | see the model's source repository | Verify the licence before commercial distribution. |
+| SSDLite MobileNet v2 object detector (OpenVINO) | in the image | Apache 2.0 | Keep this notice. |
+| NVIDIA CUDA / TensorRT runtime libraries | in the image | NVIDIA software licence agreements | Redistributable runtime components; keep NVIDIA's notices. |
+| go2rtc | in the image | MIT | Keep the notice. |
+| nginx | in the image | BSD 2-clause | Keep the notice. |
+| ntfy (phone alerts) | separate container, pulled from Docker Hub | Apache 2.0 / GPL v2 (dual) | Not part of the Black Star image; customers pull it themselves. |

@@ -1,0 +1,69 @@
+# Black Star NVR - production deployment (NVIDIA GPU host)
+#
+#   1. cp .env.example .env            and fill in every value
+#   2. cp config/config.yml.example config/config.yml   and add your cameras
+#   3. docker compose up -d
+#   4. open https://<server-ip>:8971 ; the admin password is in `docker logs blackstar-nvr`
+#
+# See ../README.md for sizing, GPU setup and phone alerts.
+
+services:
+  blackstar-nvr:
+    container_name: blackstar-nvr
+    image: blackstar-nvr:${BLACKSTAR_VERSION:-0.18.3}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # shared memory for decoded frames: (width x height x 1.5 x 20 + 270480) bytes per camera
+    # + 40 MB. 1280x720 detect = ~27 MB/camera, so 512 MB covers ~17 cameras and 1 GB ~36.
+    # "Bus error" in the logs = too small.
+    shm_size: ${BLACKSTAR_SHM_SIZE:-512mb}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./config:/config                     # config.yml, database, Face Library, access periods
+      - ${BLACKSTAR_STORAGE:-./storage}:/media/frigate   # recordings, clips, incidents
+      - type: tmpfs                          # in-memory cache for recording segments
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    ports:
+      - "8971:8971"     # web UI + API over HTTPS (login required)
+      - "8554:8554"     # RTSP restream
+      - "8555:8555/tcp" # WebRTC live view
+      - "8555:8555/udp" # WebRTC live view
+    environment:
+      TZ: ${TZ:-UTC}
+    # camera passwords and alert settings, referenced in config.yml as {FRIGATE_...}
+    env_file: .env
+
+  # Phone alerts for guards: a private ntfy server on the same host.
+  # Remove this service (and ntfy_* in config.yml) if you do not use phone alerts.
+  ntfy:
+    container_name: ntfy
+    image: binwiederhier/ntfy@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51 # v2.38.3
+    restart: unless-stopped
+    command: serve
+    environment:
+      TZ: ${TZ:-UTC}
+      NTFY_BASE_URL: ${NTFY_BASE_URL}
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all # nobody reads or posts without an account
+      NTFY_ENABLE_LOGIN: "true"
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments # face photos in alerts
+      NTFY_ATTACHMENT_EXPIRY_DURATION: 24h
+      NTFY_CACHE_DURATION: 24h
+      # iPhones only get instant pushes through Apple's servers: with this set, ntfy.sh
+      # receives a message ID (never the text or photo). Leave empty for a fully
+      # offline site; Android phones then use the app's own connection.
+      NTFY_UPSTREAM_BASE_URL: ${NTFY_UPSTREAM_BASE_URL:-}
+    volumes:
+      - ./ntfy:/var/lib/ntfy
+    ports:
+      - "8080:80"

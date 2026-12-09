@@ -3,6 +3,7 @@ from enum import Enum
 from pydantic import ConfigDict, Field, field_validator
 
 from .base import FrigateBaseModel
+from .env import EnvString
 
 __all__ = [
     "CameraFaceRecognitionConfig",
@@ -300,6 +301,28 @@ class UnauthorizedAlertConfig(FrigateBaseModel):
         ge=1,
         title="Keep incidents (days)",
         description="Incidents and their tracking photos older than this are deleted.",
+    )
+    ntfy_url: EnvString | None = Field(
+        default=None,
+        title="ntfy topic URL",
+        description="Push every alert to phones through ntfy, with the face photo. Full topic URL, e.g. https://ntfy.sh/your-secret-topic or http://ntfy-server/security. May use {FRIGATE_*} variables.",
+    )
+    ntfy_token: EnvString | None = Field(
+        default=None,
+        title="ntfy access token",
+        description="Access token for a protected ntfy topic. Put it in the environment and reference it as {FRIGATE_NTFY_TOKEN}.",
+    )
+    ntfy_priority: int = Field(
+        default=5,
+        ge=1,
+        le=5,
+        title="ntfy priority",
+        description="Notification priority on the phone: 5 = urgent (loudest), 3 = default.",
+    )
+    public_url: EnvString | None = Field(
+        default=None,
+        title="NVR address for alert links",
+        description="Address phones use to open the NVR, e.g. https://192.168.0.110:8971. Tapping an alert opens the incident there. May use {FRIGATE_*} variables.",
     )
 
 

@@ -4,51 +4,503 @@
 
 # Black Star NVR
 
-AI-powered network video recorder for IP cameras, with local object detection,
-24/7 recording and face recognition. Everything runs on-premises; no video or
-biometric data leaves the site.
+AI network video recorder for IP cameras, with real-time person detection, 24/7
+recording and **face recognition at building entrances**. It recognises enrolled
+staff and visitors, flags unknown faces and expired visitor passes, sends the
+guard a phone alert with the face photo, and keeps photographing a flagged person
+every few seconds as they move through the building.
+
+Everything runs on a server at the customer's site. Video, faces and alerts never
+leave the building (see [Phone alerts](#phone-alerts) for the one optional relay).
+
+---
+
+## Contents
+
+1. [Features](#features)
+2. [How it works](#how-it-works)
+3. [Hardware requirements and sizing](#hardware-requirements-and-sizing)
+4. [Network and ports](#network-and-ports)
+5. [Installation](#installation)
+6. [First start](#first-start)
+7. [Adding cameras](#adding-cameras)
+8. [Face Library, access periods and alerts](#face-library-access-periods-and-alerts)
+9. [Phone alerts](#phone-alerts)
+10. [Configuration reference (Black Star options)](#configuration-reference-black-star-options)
+11. [Operations: updates, backup, logs](#operations-updates-backup-logs)
+12. [Security and privacy](#security-and-privacy)
+13. [Troubleshooting](#troubleshooting)
+14. [Building from source and running the tests](#building-from-source-and-running-the-tests)
+15. [Known limitations](#known-limitations)
+16. [Licence](#licence)
+
+---
 
 ## Features
 
-- Real-time detection of people, vehicles and other objects, on CPU or GPU
-- 24/7 and event-based recording with configurable retention
-- Face recognition with a face library for enrolling known people
-- Low-latency live view (WebRTC and MSE) and RTSP restreaming
-- Review timeline, search and export of recordings
-- MQTT and HTTP API for integration with other systems
+**Video**
+- Live view in the browser with low latency (WebRTC / MSE) and an RTSP restream for other systems
+- 24/7 and motion-based recording with separate retention periods, timeline review, search and export
+- Real-time object detection (people, vehicles, other objects) on CPU or GPU, with zones and masks
+- One connection per camera stream, shared by recording, detection and live view
 
-## Deployment
+**Face recognition (Black Star)**
+- Face Library: enrol people by name; recognised names appear on the person in Live, Review and Explore
+- **Guided face scan**: enrolment from any camera, which walks the person through five poses
+  (front, left, right, up, down; 3 photos each) so they are recognised when not looking at the camera
+- **Access periods**: each person is permanent or authorised only between two dates and times
+  (visitor passes, contractors, temporary staff)
+- **Unauthorized-person alerts**, raised when
+  - a face is captured clearly *N* times (default 3) without matching anyone in the Face Library, or
+  - an enrolled person is seen outside their access period ("access expired" / "not yet valid")
+- **Live AI overlay**: authorized people in green with their name, unauthorized in red
+- **Tracking photos**: while a flagged person is in view, a photo is saved every 10 s (configurable)
+- **Incidents**: sightings of the same unknown face on several cameras within 30 minutes are grouped
+  into one incident with a timeline of photos (Security page)
+- Alerts in the web app (panel + sound), browser push, **phone push via a private ntfy server**,
+  MQTT, and an optional webhook (JSON with the face image) for access-control, VMS or messaging systems
+- Automatic deletion of incidents, face crops and tracking photos after a retention period
+  (default 14 days, checked hourly)
 
-Black Star NVR runs as a Docker container. The image is built on the
-NVIDIA TensorRT runtime, so an NVIDIA GPU is recommended.
+**Platform**
+- Role-based users (admin / viewer, per-camera access), HTTPS, login rate limiting
+- HTTP API and MQTT for integration
+- Runs as Docker containers; installs offline from an image file
 
-1. Build the web UI (Node.js 20+):
+---
 
-   ```sh
-   cd web
-   npm ci
-   npm run build
-   mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ && rm -rf dist/BASE_PATH
-   ```
+## How it works
 
-2. Build the image from the repository root:
+```
+ IP cameras ──RTSP──▶ go2rtc (one connection per stream)
+                         │
+          ┌──────────────┼───────────────────────────┐
+          ▼              ▼                           ▼
+      recording      detect stream (sub-stream,    live view
+      (main stream,  e.g. 1280x720 @ 5 fps)        (WebRTC/MSE)
+      copied, not        │
+      re-encoded)        ▼
+                   motion ▶ object detector (person)
+                         │
+                         ▼
+                   face detector ▶ face embedding (ArcFace, GPU) ▶ Face Library match
+                         │
+                         ▼
+                   Black Star access check ── authorized ──▶ green name
+                         │
+                    unauthorized
+                         ▼
+             red label · incident · tracking photos · web alert · push · ntfy · webhook · MQTT
+```
 
-   ```sh
-   docker build -f Dockerfile.blackstar -t blackstar-nvr:0.18.3 .
-   ```
+- Recording copies the camera's own H.264/H.265 stream, so it costs almost no CPU.
+- Detection runs on a lower-resolution **sub-stream**, and only where there is motion.
+- Face recognition runs only on detected people, and only while a face is visible.
 
-3. Run it with Docker Compose, mounting a config folder and a storage folder,
-   with ports `8971` (web UI) and `8554`/`8555` (streaming) published. The admin
-   password is printed in the container log on first start.
+---
 
-## Rebranding tools
+## Hardware requirements and sizing
 
-`tools/blackstar/` holds the scripts that apply the Black Star brand assets and
-product name. Re-run them after merging a newer upstream release.
+### Minimum and recommended
+
+| | Minimum (pilot, ≤ 4 cameras) | Recommended production |
+|---|---|---|
+| OS | Ubuntu 22.04/24.04 LTS (x86-64) | Ubuntu 24.04 LTS Server |
+| CPU | 4 cores (Intel Core i5 8th gen / Ryzen 5) | see sizing table |
+| RAM | 8 GB | see sizing table |
+| GPU | NVIDIA with 6 GB VRAM (GTX 16xx / RTX 20xx or newer) | NVIDIA RTX or data-centre GPU, 8 GB+ VRAM |
+| NVIDIA driver | a driver supporting CUDA 12 (545 or newer) | latest production branch |
+| System disk | SSD, 64 GB free (the image is ~16 GB) | SSD, 128 GB+ |
+| Recording disk | any | dedicated RAID 1/5/6/10 volume, surveillance-rated HDDs |
+| Network | 1 GbE | 1 GbE (10 GbE above ~150 Mbps of camera traffic) |
+
+A GPU is required for the `large` (ArcFace) face model and for hardware video decoding. Without
+a GPU, use `model_size: small` (CPU face model, lower accuracy) and CPU decoding, and plan for
+roughly twice the CPU.
+
+### Sizing by number of cameras
+
+Assumes each camera provides a main stream for recording and a 1280x720 sub-stream for detection
+at 5 fps, GPU video decoding, and face recognition on the entrance cameras.
+
+| Site | Cameras | CPU | RAM | GPU | Shared memory (`shm_size`) |
+|---|---|---|---|---|---|
+| Small | up to 8 | 6–8 cores (Core i7 / Ryzen 7 / Xeon E-2300) | 16 GB | RTX 3060 12 GB, RTX 4060 8 GB, RTX A2000, T4 | 512 MB |
+| Medium | 9–24 | 12–16 cores (Xeon Silver / EPYC) | 32 GB | RTX 4000 Ada 20 GB, RTX A4000, L4 | 1 GB |
+| Large | 25–48 | 24+ cores | 64 GB | L4 / RTX A4000, or two GPUs | 2 GB |
+| Above 48 | — | split across several servers (about 40 cameras each) | | | |
+
+These figures are planning estimates. Confirm them in a pilot with the customer's own cameras,
+because detection load depends on how busy each scene is.
+
+**Measured on the development machine** (Core i7-14650HX, 16 GB RAM, RTX 4060 Laptop 8 GB):
+- object detection (OpenVINO on the CPU): **about 10 ms per inference**, i.e. ~100 inferences/s
+  per detector instance;
+- NVR container with face recognition loaded, idle: **about 2.6 GB RAM**.
+
+**Planning rules**
+- **Object detection**: one CPU detector handles roughly 10–15 busy cameras at 5 fps. Add more
+  `openvino` detector instances (about one per 4 CPU cores) or use a GPU detector for more.
+- **RAM**: about 3 GB base (with face recognition) plus 150–250 MB per camera.
+- **GPU memory**: about 2–3 GB for the face models plus about 100 MB per decoded camera stream.
+- **Shared memory**: `(width × height × 1.5 × 20 + 270480)` bytes per camera, plus 40 MB.
+  At 1280x720 that is ~27 MB per camera.
+- **Face recognition** runs only when a person's face is visible; it adds GPU load at entrances,
+  not per camera. Library size: designed and tested for tens to a few hundred enrolled people.
+  Validate larger watchlists in a pilot before committing.
+
+### Recording storage
+
+```
+GB per camera per day  =  bitrate in Mbps × 10.8
+```
+
+| Camera stream | Typical bitrate | Per day | 30 days, 24/7 |
+|---|---|---|---|
+| 1080p H.264 | 4 Mbps | 43 GB | 1.3 TB |
+| 4 MP H.265 | 4 Mbps | 43 GB | 1.3 TB |
+| 4K (8 MP) H.265 | 8 Mbps | 86 GB | 2.6 TB |
+| 1080p H.265 | 2 Mbps | 22 GB | 0.65 TB |
+
+Example: 16 cameras at 4 Mbps, 30 days continuous → 16 × 1.3 TB = **~21 TB usable** (plan
+~25 TB for headroom). Recording **motion only** instead of 24/7 typically cuts this by 50–80%,
+depending on how busy the scenes are. Use H.265 on the cameras where possible.
+
+Incidents, face crops and tracking photos are small (about 100–200 KB per photo) and are deleted
+after `retain_days`.
+
+---
+
+## Network and ports
+
+| Port | Protocol | Purpose | Expose to |
+|---|---|---|---|
+| 8971 | HTTPS | Web UI and API (login required) | security office LAN / VPN |
+| 8554 | RTSP | Restream of camera feeds to other systems (VMS) | LAN, only if needed |
+| 8555 | TCP + UDP | WebRTC live view | same clients as 8971 |
+| 8080 | HTTP | ntfy server for guards' phones | guards' Wi-Fi / VPN |
+| 5000 | HTTP | internal API, **no authentication** | **never publish** |
+
+- The server needs to reach every camera on its RTSP port (usually 554).
+- Put cameras on their own VLAN without internet access where possible.
+- Remote access: use a VPN. Do not forward 8971 to the internet.
+- Bandwidth into the server = the sum of all camera main-stream and sub-stream bitrates.
+
+---
+
+## Installation
+
+You need:
+- **a build machine** with Docker and Node.js 20+, to produce the image file once per release;
+- **the customer server**: Ubuntu with an NVIDIA GPU (see sizing).
+
+### 1. Build the image (build machine)
+
+```sh
+git clone <this repository> blackstar-nvr && cd blackstar-nvr
+
+# web UI
+cd web
+npm ci
+npm run build
+mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ && rm -rf dist/BASE_PATH
+cd ..
+
+# image (layered on the pinned NVIDIA TensorRT build of Frigate 0.18.3)
+echo 'VERSION = "0.18.3-a19e23a"' > frigate/version.py
+docker build -f Dockerfile.blackstar -t blackstar-nvr:0.18.3 .
+
+# export for offline installation (about 16 GB unpacked; several GB compressed)
+docker save blackstar-nvr:0.18.3 | gzip > blackstar-nvr-0.18.3.tar.gz
+```
+
+### 2. Prepare the server (Ubuntu)
+
+```sh
+# NVIDIA driver (reboot afterwards)
+sudo ubuntu-drivers install
+sudo reboot
+
+# Docker Engine and the Compose plugin
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   # log out and back in
+
+# NVIDIA Container Toolkit (lets containers use the GPU)
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+  sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
+
+# check: this must print the GPU
+docker run --rm --gpus all ubuntu nvidia-smi
+```
+
+Mount the recording volume, e.g. at `/srv/blackstar/storage`.
+
+### 3. Install Black Star
+
+```sh
+# copy the image file and the deploy/ folder of this repository to the server, then:
+gunzip -c blackstar-nvr-0.18.3.tar.gz | docker load
+
+sudo mkdir -p /opt/blackstar && sudo chown $USER /opt/blackstar
+cp -r deploy/. /opt/blackstar/ && cd /opt/blackstar
+
+cp .env.example .env                              # edit: TZ, storage path, camera passwords, URLs
+cp config/config.yml.example config/config.yml    # edit: your cameras
+chmod 600 .env
+
+docker compose up -d
+```
+
+`deploy/` contains:
+
+| File | Purpose |
+|---|---|
+| `docker-compose.yml` | the NVR and the ntfy phone-alert server |
+| `.env.example` | site settings and secrets (camera passwords, ntfy token, URLs) |
+| `config/config.yml.example` | starter configuration with face recognition and alerts enabled |
+| `setup-ntfy.sh` | creates the guards' and the NVR's ntfy accounts and token |
+| `.gitignore` | keeps `.env`, `config.yml`, recordings and ntfy data out of git |
+
+Every `{FRIGATE_...}` placeholder used in `config.yml` must be defined in `.env` with a
+**non-empty** value, otherwise the NVR refuses to start.
+
+### Windows (demonstrations only)
+
+The same compose file runs on Windows 11 with Docker Desktop (WSL 2 backend) and an NVIDIA GPU,
+which is useful for demos. For production use Linux: Docker Desktop stops when the user signs
+out and is less stable under memory pressure. On Windows, enable *Start Docker Desktop when you
+sign in* and keep at least 4 GB of RAM free.
+
+---
+
+## First start
+
+1. Wait about a minute, then check the containers: `docker compose ps` (state `healthy`).
+2. Get the generated admin password: `docker logs blackstar-nvr 2>&1 | grep -i password`
+3. Open `https://<server-ip>:8971`, accept the certificate warning (self-signed; see
+   [Security](#security-and-privacy) to install your own), log in as `admin`, and **change the
+   password** (Settings → Users).
+4. On the first start with face recognition enabled, the face models are downloaded (a few
+   hundred MB). The server needs internet access once for this, or copy `config/model_cache`
+   from another installation for an offline site.
+
+---
+
+## Adding cameras
+
+In the web UI: **Settings → Cameras → Add camera**, enter the camera's IP and credentials; the
+wizard finds the RTSP streams. Or edit `config/config.yml` (see the example) and restart.
+
+Common RTSP paths:
+
+| Brand | Main stream | Sub-stream |
+|---|---|---|
+| Hikvision / EZVIZ / HiLook | `/Streaming/Channels/101` | `/Streaming/Channels/102` |
+| Dahua / Imou / Amcrest | `/cam/realmonitor?channel=1&subtype=0` | `...&subtype=1` |
+| Axis | `/axis-media/media.amp` | `/axis-media/media.amp?resolution=640x360` |
+| Uniview | `/unicast/c1/s0/live` | `/unicast/c1/s1/live` |
+
+**Camera settings that matter for face recognition**
+- Entrance cameras: mount at about 2–2.5 m, facing people as they walk in. In the detect stream
+  a face must be at least ~27x27 px (`min_area: 750`); aim for 40 px or more. With a 1080p camera
+  and a normal lens that is roughly 2–4 m from the door.
+- Avoid strong backlight from glass doors; enable WDR on the camera.
+- Sub-stream 1280x720 (or 704x576) at 5–10 fps; keyframe interval = frame rate (1 s).
+- Use H.264 or H.265; disable "smart codec" features (H.264+/H.265+) if the picture stutters.
+
+---
+
+## Face Library, access periods and alerts
+
+1. **Face Library → Add Face**: enter the name, choose **Permanent** or a **Temporary** access
+   period (from–until), then run the **guided face scan** from a camera: the person follows the
+   on-screen poses for about a minute.
+2. To change a period later: Face Library → the person → *Access period*.
+3. **Live**: turn on the AI overlay to see green names and red "Unauthorized" or
+   "Name (access expired)" labels.
+4. **Security** page: incidents with the face that raised the alert, cameras, times and the
+   tracking photos. Incidents can be deleted there.
+5. Alerts appear as a panel with a sound in the web app, as browser push notifications for
+   logged-in users (Settings → Notifications), on guards' phones (ntfy), and over MQTT/webhook.
+
+Deleting all of a person's photos removes them from the Face Library and clears their access period.
+
+---
+
+## Phone alerts
+
+Guards get instant notifications with the face photo, camera, time and a link to the incident,
+through a private [ntfy](https://ntfy.sh) server that runs next to the NVR (`ntfy` service in
+`docker-compose.yml`).
+
+1. In `.env` set `NTFY_BASE_URL` (the address phones use, e.g. `http://192.168.1.10:8080`) and
+   `FRIGATE_PUBLIC_URL` (the NVR address used in alert links).
+2. `docker compose up -d`, then `./setup-ntfy.sh`. It asks you to choose passwords for:
+   - `guards`, read-only, which security staff use in the app;
+   - `blackstar-nvr`, send-only. Its token is written into `.env` automatically.
+3. On each guard's phone: install the **ntfy** app (Android / iOS), add the server
+   `NTFY_BASE_URL`, log in as `guards`, subscribe to the topic `security-alerts`. On Android
+   allow the app to ignore battery optimisation.
+
+Offline sites: iPhones receive instant notifications only through Apple's push service. With
+`NTFY_UPSTREAM_BASE_URL=https://ntfy.sh` (the default in `.env.example`), ntfy.sh receives a
+message ID only, never the text or photo. Leave it empty for a site with no internet; Android
+phones then keep their own connection to the local server.
+
+---
+
+## Configuration reference (Black Star options)
+
+Under `face_recognition:` in `config.yml` (all can also be set in Settings → Face recognition):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turn face recognition on. |
+| `model_size` | `small` | `large` = ArcFace on the GPU (recommended); `small` = CPU model. |
+| `recognition_threshold` | `0.9` | Minimum score to show a name. Lower = more matches, more mistakes. |
+| `unknown_score` | `0.8` | Similarity used to group unknown faces into one incident. |
+| `min_area` | `750` | Minimum face size (pixels²) to process. |
+
+Under `face_recognition.unauthorized_alerts:`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turn unauthorized-person alerts on. |
+| `min_unknown_faces` | `3` | Clear unknown face captures before a person is flagged (1–12). |
+| `cooldown` | `60` | Seconds between notifications per camera (the person is still labelled and tracked). |
+| `sub_label` | `Unauthorized` | Label shown on unknown people. |
+| `snapshot_interval` | `10` | Seconds between tracking photos of a flagged person (0 = off). |
+| `link_window` | `30` | Minutes in which sightings on other cameras join the same incident. |
+| `retain_days` | `14` | Days to keep incidents, face crops and tracking photos (checked hourly). |
+| `webhook_url` | – | URL that receives a JSON POST (with base64 face JPEG) per alert. |
+| `ntfy_url` | – | ntfy topic URL, e.g. `http://ntfy/security-alerts`. |
+| `ntfy_token` | – | ntfy access token, normally `"{FRIGATE_NTFY_TOKEN}"`. |
+| `ntfy_priority` | `5` | ntfy priority 1–5 (5 = max: long vibration, pop-over on Android). |
+| `public_url` | – | NVR address used for the "Open incident" link in alerts. |
+
+Webhook / MQTT payload (`unauthorized_person`):
+
+```json
+{
+  "type": "unauthorized_person", "id": "<event id>", "camera": "entrance",
+  "timestamp": 1765283400.1, "reason": "unknown | expired | not_yet_valid",
+  "name": "Jane Doe or null", "label": "Unauthorized", "score": 0.42,
+  "unknown_faces": 3, "incident_id": "1765283400-a1b2c3",
+  "incident_cameras": ["entrance"], "image": "clips/unauthorized/<incident>/face-<id>.webp",
+  "image_jpeg_base64": "<webhook only>"
+}
+```
+
+Black Star API (admin only, under `https://<server>:8971/api/`): `GET /faces/access`,
+`PUT /faces/{name}/access` (`{"valid_from": unix, "valid_until": unix}`, both `null` = permanent),
+`GET /unauthorized/incidents`, `GET|DELETE /unauthorized/incidents/{id}`.
+
+---
+
+## Operations: updates, backup, logs
+
+| Task | Command (in `/opt/blackstar`) |
+|---|---|
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f blackstar-nvr` |
+| Restart | `docker compose restart blackstar-nvr` |
+| Stop / start | `docker compose down` / `docker compose up -d` |
+| Update | `gunzip -c blackstar-nvr-<new>.tar.gz \| docker load`, set `BLACKSTAR_VERSION` in `.env`, `docker compose up -d` |
+| GPU use | `nvidia-smi`, or System → Metrics in the web UI |
+
+**Back up** (daily; safe while running):
+- `config/`: `config.yml`, the database `frigate.db` (events, users), `face_access.json`
+  (access periods) and `model_cache/` (saves re-downloading the models).
+- In the storage folder: `clips/faces/` (Face Library photos) and `clips/unauthorized/` (incidents).
+- `.env` and `ntfy/` (guard accounts). Store these encrypted: they contain passwords.
+
+Recordings are usually not backed up; size the RAID for the retention period instead.
+
+---
+
+## Security and privacy
+
+- Change the `admin` password on first login; create **viewer** accounts for guards, restricted
+  to their cameras.
+- **Your own TLS certificate**: mount `fullchain.pem` and `privkey.pem` at
+  `/etc/letsencrypt/live/frigate/` in `docker-compose.yml`; otherwise a self-signed certificate is used.
+- Never publish port 5000. Keep 8971 on the LAN or behind a VPN.
+- `.env` holds secrets: `chmod 600 .env`; `deploy/.gitignore` keeps it out of git.
+- The ntfy server denies all access by default; only the `guards` and `blackstar-nvr` accounts
+  can read or post.
+- **Biometric data**: face photos and embeddings are personal data under most privacy laws.
+  Before go-live: get the legal basis or consent for enrolment, put up CCTV and face-recognition
+  signage, set `retain_days` and recording retention to the customer's policy, and delete people
+  from the Face Library when they leave. All face data stays on the server.
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Container restarts; log says `Invalid substitution` or `KeyError: 'FRIGATE_...'` | A `{FRIGATE_...}` placeholder in `config.yml` is missing or empty in `.env`. |
+| `Bus error` in the log | Increase `BLACKSTAR_SHM_SIZE` (see sizing). |
+| Camera shows "No frames" | Test the URL with `ffprobe rtsp://...`; check credentials and that the server reaches the camera. |
+| `could not select device driver "nvidia"` | NVIDIA Container Toolkit not installed or configured (installation step 2). |
+| Faces never recognised | Face too small (move the camera closer or zoom in), backlight, or enrolled with too few angles: re-run the guided scan. |
+| Too many "Unauthorized" alerts | Raise `min_unknown_faces`, make sure staff are enrolled with the guided scan, or lower `recognition_threshold` slightly (e.g. 0.85). |
+| No phone notification | `docker logs blackstar-nvr \| grep ntfy`; check `FRIGATE_NTFY_TOKEN`, that the phone reaches `NTFY_BASE_URL`, and the subscription to `security-alerts`. |
+| Guided scan says the face model is not downloaded | Enable face recognition, restart, and wait for the model download (needs internet once). |
+
+---
+
+## Building from source and running the tests
+
+```sh
+# Python unit tests (1,081 tests) inside the image, with the current source mounted
+echo 'VERSION = "0.18.3-dev"' > frigate/version.py
+docker run --rm --workdir=/opt/frigate --entrypoint= \
+  -v "$PWD/frigate:/opt/frigate/frigate" -v "$PWD/migrations:/opt/frigate/migrations" \
+  blackstar-nvr:0.18.3 python3 -u -m unittest
+
+# Black Star features only
+docker run --rm --workdir=/opt/frigate --entrypoint= -v "$PWD/frigate:/opt/frigate/frigate" \
+  blackstar-nvr:0.18.3 python3 -m unittest frigate.test.test_blackstar_unauthorized
+
+# type check
+docker run --rm --workdir=/opt/frigate --entrypoint= -v "$PWD/frigate:/opt/frigate/frigate" \
+  blackstar-nvr:0.18.3 python3 -m mypy --config-file frigate/mypy.ini frigate
+
+# Python lint and format (ruff, version pinned in docker/main/requirements-dev.txt)
+ruff check frigate && ruff format --check frigate
+
+# Web UI: type check, lint, unit tests
+cd web && npx tsc --noEmit && npm run lint && npx vitest run
+```
+
+`tools/blackstar/` holds the scripts that apply the Black Star brand assets and product name;
+re-run them after merging a newer upstream release.
+
+---
+
+## Known limitations
+
+- **Face model licence**: the `large` face model (ArcFace, InsightFace weights) is licensed for
+  non-commercial research only. A commercial licence from InsightFace, or a replacement model,
+  is required before the product is sold. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Accuracy has not been measured**: recognition rates depend on camera placement, light
+  and enrolment quality. Validate on site in a pilot, and do not quote accuracy figures until then.
+- Face recognition is designed for libraries of tens to a few hundred people. It is not a
+  large-watchlist (10,000+) identification system.
+- Recognition needs a visible face. People wearing masks, hoods or helmets, or walking past with
+  their back to the camera, are not identified and are not flagged.
+- The face models download on first start (internet needed once, or copy the model cache).
+
+---
 
 ## Licence
 
 Copyright © 2026 Black Star. All rights reserved. See [LICENSE](LICENSE).
 
-Black Star NVR includes open-source software, including Frigate (MIT License).
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Black Star NVR includes open-source software, including Frigate (MIT License) and FFmpeg
+(GPL v3). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

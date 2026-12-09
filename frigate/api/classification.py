@@ -468,6 +468,15 @@ def deregister_faces(request: Request, name: str, body: DeleteFaceImagesBody):
 
     context: EmbeddingsContext = request.app.embeddings
     context.delete_face_ids(sanitized_name, sanitized_ids)
+
+    # Black Star: once a person's last photo is gone they are no longer in the
+    # Face Library; drop their access period so a new person enrolled later
+    # under the same name does not inherit it (e.g. an expired visitor pass)
+    if sanitized_name != "train" and not os.path.isdir(
+        os.path.join(FACE_DIR, sanitized_name)
+    ):
+        FaceAccessStore().remove(sanitized_name)
+
     return JSONResponse(
         content=({"success": True, "message": "Successfully deleted faces."}),
         status_code=200,

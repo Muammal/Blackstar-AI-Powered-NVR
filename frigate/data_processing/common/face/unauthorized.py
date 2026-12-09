@@ -19,9 +19,9 @@ Nothing here does I/O, so the logic can be unit tested on its own.
 """
 
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable
 
 import numpy as np
 
@@ -206,7 +206,9 @@ class IncidentLinker:
                     best, match = score, incident
 
         if match is None:
-            match = _Incident(id=f"{now:.0f}-{secrets.token_hex(3)}", last_seen=now, name=name)
+            match = _Incident(
+                id=f"{now:.0f}-{secrets.token_hex(3)}", last_seen=now, name=name
+            )
             self._incidents.append(match)
             is_new = True
         else:

@@ -59,16 +59,18 @@ class FacePoseAnalyzer:
         if faces is None or len(faces) == 0:
             return {"face": False, "faces": 0}
 
-        faces = sorted(faces, key=lambda f: f[2] * f[3], reverse=True)
-        main = faces[0]
-        others = [f for f in faces[1:] if f[2] >= SECOND_FACE_RATIO * main[2]]
+        ranked = sorted(faces, key=lambda f: f[2] * f[3], reverse=True)
+        main = ranked[0]
+        others = [f for f in ranked[1:] if f[2] >= SECOND_FACE_RATIO * main[2]]
 
         x, y, w, h = (int(v) for v in main[:4])
         x0, y0 = max(x, 0), max(y, 0)
         x1, y1 = min(x + w, width), min(y + h, height)
         crop = image[y0:y1, x0:x1]
         sharpness = (
-            float(cv2.Laplacian(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
+            float(
+                cv2.Laplacian(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+            )
             if crop.size
             else 0.0
         )

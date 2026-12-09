@@ -602,7 +602,6 @@ class WebPushClient(Communicator):
         camera_name: str = getattr(
             self.config.cameras[camera], "friendly_name", None
         ) or titlecase(camera.replace("_", " "))
-        event_id: str = payload["id"]
         reason: str = payload.get("reason", "unknown")
         name: str = payload.get("name") or ""
 
@@ -627,6 +626,9 @@ class WebPushClient(Communicator):
                 "matching anyone in the Face Library."
             )
 
+        incident_id = payload.get("incident_id")
+        direct_url = f"/security?incident={incident_id}" if incident_id else "/security"
+
         for user in self.web_pushers:
             if not self._user_has_camera_access(user, camera):
                 continue
@@ -636,7 +638,7 @@ class WebPushClient(Communicator):
                 payload=payload,
                 title=title,
                 message=message,
-                direct_url=f"/security?incident={payload.get('incident_id', '')}",
+                direct_url=direct_url,
                 image=payload.get("image", ""),
                 notification_type="unauthorized_person",
             )
