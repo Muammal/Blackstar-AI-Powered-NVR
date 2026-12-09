@@ -37,6 +37,8 @@ import {
 } from "react-device-detect";
 import useSWR from "swr";
 import DraggableGridLayout from "./DraggableGridLayout";
+import { AddCameraTile } from "@/components/blackstar/AddCameras";
+import { useAddCameras } from "@/hooks/use-add-cameras";
 import { IoClose } from "react-icons/io5";
 import { LuLayoutDashboard } from "react-icons/lu";
 import { cn } from "@/lib/utils";
@@ -625,6 +627,14 @@ export default function LiveDashboardView({
                     </LiveContextMenu>
                   );
                 })}
+                <AddCameraTile
+                  cameraGroup={cameraGroup}
+                  className={cn(
+                    isMobile &&
+                      mobileLayout == "list" &&
+                      "aspect-auto h-20 flex-row",
+                  )}
+                />
               </div>
               {isDesktop && (
                 <div
@@ -693,6 +703,7 @@ function NoCameraView({ cameraGroup }: { cameraGroup?: string }) {
 
   const isDefault = cameraGroup === "default";
   const isRestricted = !isAdmin && auth.isAuthenticated;
+  const { canAdd, open: openAddCameras, dialogs } = useAddCameras(cameraGroup);
 
   let type: "default" | "group" | "restricted";
   if (isRestricted) {
@@ -705,20 +716,19 @@ function NoCameraView({ cameraGroup }: { cameraGroup?: string }) {
 
   return (
     <div className="flex size-full items-center justify-center">
+      {dialogs}
       <EmptyCard
         icon={<BsFillCameraVideoOffFill className="size-8" />}
         title={t(`noCameras.${type}.title`)}
         description={t(`noCameras.${type}.description`)}
         buttonText={
-          type !== "restricted" && isDefault
-            ? t(`noCameras.${type}.buttonText`)
+          type !== "restricted" && canAdd
+            ? isDefault
+              ? t(`noCameras.${type}.buttonText`)
+              : t("addCameras.group")
             : undefined
         }
-        link={
-          type !== "restricted" && isDefault
-            ? "/settings?page=cameraManagement"
-            : undefined
-        }
+        onClick={type !== "restricted" && canAdd ? openAddCameras : undefined}
       />
     </div>
   );

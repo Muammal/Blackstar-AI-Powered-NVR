@@ -204,5 +204,15 @@
     "authorized": "Authorized",
     "unauthorized": "Unauthorized",
     "detected": "Detected"
+  },
+  "addCameras": {
+    "camera": "Add camera",
+    "group": "Add cameras to this group",
+    "title": "Cameras in {{group}}",
+    "description": "Switch on the cameras this group shows, or add a new camera.",
+    "newCamera": "Add a new camera",
+    "none": "No cameras are set up yet.",
+    "disabled": "Disabled",
+    "saved": "Saved the cameras in {{group}}"
   }
 }

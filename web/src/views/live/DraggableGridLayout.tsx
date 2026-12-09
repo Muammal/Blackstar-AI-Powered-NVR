@@ -37,7 +37,9 @@ import { isDesktop, isMobile } from "react-device-detect";
 import BirdseyeLivePlayer from "@/components/player/BirdseyeLivePlayer";
 import LivePlayer from "@/components/player/LivePlayer";
 import { IoClose } from "react-icons/io5";
-import { LuLayoutDashboard, LuPencil } from "react-icons/lu";
+import { LuLayoutDashboard, LuPencil, LuPlus } from "react-icons/lu";
+import { useAddCameras } from "@/hooks/use-add-cameras";
+import { AddCameraTile } from "@/components/blackstar/AddCameras";
 import { cn } from "@/lib/utils";
 import { EditGroupDialog } from "@/components/filter/CameraGroupSelector";
 import { useUserPersistedOverlayState } from "@/hooks/use-overlay-state";
@@ -99,6 +101,7 @@ export default function DraggableGridLayout({
   const { t } = useTranslation(["views/live"]);
   const { data: config } = useSWR<FrigateConfig>("config");
   const isAdmin = useIsAdmin();
+  const addCameras = useAddCameras(cameraGroup);
   const birdseyeConfig = useMemo(() => config?.birdseye, [config]);
 
   // preferred live modes per camera
@@ -692,6 +695,13 @@ export default function DraggableGridLayout({
               );
             })}
           </Responsive>
+          {!isEditMode && !fullscreen && (
+            <AddCameraTile
+              cameraGroup={cameraGroup}
+              className="mx-1 mb-4 mt-1 aspect-auto h-20 w-[calc(100%-0.5rem)] flex-row"
+            />
+          )}
+          {addCameras.dialogs}
           {isDesktop && (
             <div
               className={cn(
@@ -725,6 +735,21 @@ export default function DraggableGridLayout({
               </Tooltip>
               {!isEditMode && (
                 <>
+                  {!fullscreen && addCameras.canAdd && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          role="button"
+                          aria-label={t("addCameras.group")}
+                          className="cursor-pointer rounded-lg bg-secondary text-secondary-foreground opacity-60 transition-all duration-300 hover:bg-muted hover:opacity-100"
+                          onClick={addCameras.open}
+                        >
+                          <LuPlus className="size-5 md:m-[6px]" />
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("addCameras.group")}</TooltipContent>
+                    </Tooltip>
+                  )}
                   {!fullscreen && isAdmin && (
                     <Tooltip>
                       <TooltipTrigger asChild>
