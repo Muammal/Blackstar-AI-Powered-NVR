@@ -83,7 +83,7 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
                    motion ▶ object detector (person)
                          │
                          ▼
-                   face detector ▶ face embedding (ArcFace, GPU) ▶ Face Library match
+                   face detector ▶ face embedding (selectable model) ▶ Face Library match
                          │
                          ▼
                    Black Star access check ── authorized ──▶ green name
@@ -114,9 +114,9 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 | Recording disk | any | dedicated RAID 1/5/6/10 volume, surveillance-rated HDDs |
 | Network | 1 GbE | 1 GbE (10 GbE above ~150 Mbps of camera traffic) |
 
-A GPU is required for the `large` (ArcFace) face model and for hardware video decoding. Without
-a GPU, use `model_size: small` (CPU face model, lower accuracy) and CPU decoding, and plan for
-roughly twice the CPU.
+A GPU is recommended for the ArcFace and AuraFace face models and for hardware video decoding.
+Without a GPU, use the SFace or FaceNet face model (CPU, lower accuracy) and CPU decoding, and
+plan for roughly twice the CPU. See [Choosing a face model](#choosing-a-face-model).
 
 ### Sizing by number of cameras
 
@@ -329,6 +329,47 @@ Common RTSP paths:
 
 Deleting all of a person's photos removes them from the Face Library and clears their access period.
 
+### Choosing a face model
+
+The face model turns each face into a numeric fingerprint that is matched against the Face
+Library. Black Star offers five, and **their licences differ**. Choose one in
+**Settings → Enrichments → Face recognition** (each choice shows its licence and restrictions
+there) or with `face_recognition.model` in `config.yml`. The NVR also writes the chosen model's
+licence to its log at start-up.
+
+| `model` | Licence of the weights | Commercial use | Accuracy | Hardware | Download |
+|---|---|---|---|---|---|
+| `auraface` | Apache 2.0 | **Allowed** (keep the Apache notice) | Close to ArcFace on frontal faces; weaker on side views and age gaps | GPU recommended | 261 MB |
+| `arcface` | InsightFace: non-commercial research only | **Not allowed** without a commercial licence from InsightFace | Best, including side views and age gaps | GPU recommended | 261 MB |
+| `sface` | Apache 2.0 | Allowed by the file licence; training data undocumented, have it checked | Lower | CPU | 39 MB |
+| `facenet` | Unverified | Unverified; check before commercial use | Lowest | CPU | 94 MB |
+| `custom` | Whatever applies to your file | Your responsibility | Depends on the model | Depends | none |
+
+Restrictions in detail:
+
+- **AuraFace** (fal.ai, [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1)):
+  the publisher says it was trained on a commercial dataset to allow commercial use, and that
+  the dataset may not cover every ethnicity equally well. Test it at the site before relying on it.
+  **This is the recommended model for client installations** until another licence is in place.
+- **ArcFace** (InsightFace glintr100): the weights are for non-commercial research only.
+  Installing it for a client, paid or free, needs a commercial licence from InsightFace
+  (recognition-oss-pack@insightface.ai). Fine for internal testing and demonstrations.
+- **SFace** (OpenCV Zoo): the files are Apache 2.0, but which dataset this file was trained on
+  is not documented, and the SFace paper used research-only datasets.
+- **FaceNet**: the licence of the weights has not been confirmed.
+- **Custom**: point `custom_model_path` at an ONNX file, for example a commercially licensed
+  InsightFace model or a model fine-tuned on the client's own consented data. It must take one
+  112×112 RGB face scaled to [-1, 1] (the InsightFace/ArcFace convention) and output one
+  embedding vector. Put it under `/config`, e.g. `/config/models/client_face.onnx`.
+
+Switching model needs a restart. **Nobody has to enrol again**: the Face Library keeps the
+photos, and they are re-processed with the new model when the NVR starts. Matching scores are
+not identical between models, so re-check `recognition_threshold` on site after a switch.
+
+Downloads come from pinned versions, and AuraFace and SFace are checked against their published
+SHA-256 before use. For an offline server, copy the file into `config/model_cache/facedet/`
+(`auraface.onnx`, `sface.onnx` or `arcface.onnx`) from a machine that has downloaded it.
+
 ---
 
 ## Phone alerts
@@ -360,7 +401,9 @@ Under `face_recognition:` in `config.yml` (all can also be set in Settings → F
 | Option | Default | Meaning |
 |---|---|---|
 | `enabled` | `false` | Turn face recognition on. |
-| `model_size` | `small` | `large` = ArcFace on the GPU (recommended); `small` = CPU model. |
+| `model` | not set | Face model: `auraface`, `arcface`, `sface`, `facenet` or `custom`. See [Choosing a face model](#choosing-a-face-model). When not set, `model_size` decides. |
+| `custom_model_path` | not set | ONNX file used when `model: custom`. |
+| `model_size` | `small` | Older setting, used only when `model` is not set: `large` = ArcFace, `small` = FaceNet. |
 | `recognition_threshold` | `0.9` | Minimum score to show a name. Lower = more matches, more mistakes. |
 | `unknown_score` | `0.8` | Similarity used to group unknown faces into one incident. |
 | `min_area` | `750` | Minimum face size (pixels²) to process. |
@@ -485,9 +528,10 @@ re-run them after merging a newer upstream release.
 
 ## Known limitations
 
-- **Face model licence**: the `large` face model (ArcFace, InsightFace weights) is licensed for
-  non-commercial research only. A commercial licence from InsightFace, or a replacement model,
-  is required before the product is sold. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Face model licence**: the ArcFace model (InsightFace weights) is licensed for non-commercial
+  research only. Client installations should use `model: auraface` (Apache 2.0) unless a
+  commercial InsightFace licence has been bought. See [Choosing a face model](#choosing-a-face-model)
+  and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Accuracy has not been measured**: recognition rates depend on camera placement, light
   and enrolment quality. Validate on site in a pilot, and do not quote accuracy figures until then.
 - Face recognition is designed for libraries of tens to a few hundred people. It is not a

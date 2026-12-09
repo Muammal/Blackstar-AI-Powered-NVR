@@ -1945,7 +1945,12 @@
     "faceRecognition": {
       "globalDisabled": "The face recognition enrichment must be enabled for face recognition features to function on this camera.",
       "personNotTracked": "Face recognition requires the 'person' object to be tracked. Enable 'person' in Objects for this camera.",
-      "modelSizeLarge": "The 'large' model requires a GPU or NPU for reasonable performance. Use 'small' on CPU-only systems."
+      "modelSizeLarge": "The 'large' model requires a GPU or NPU for reasonable performance. Use 'small' on CPU-only systems.",
+      "model_facenet": "FaceNet (small). Licence: not confirmed, and FaceNet models are usually trained on research-only face datasets. Check before commercial use. Lowest accuracy of the built-in models. Runs on CPU. Fine for a few well-lit, frontal faces.",
+      "model_arcface": "ArcFace (large). Licence: InsightFace, non-commercial research only. Selling, renting or installing it for a client, paid or free, needs a commercial licence from InsightFace (recognition-oss-pack@insightface.ai). Fine for internal tests and demonstrations. Most accurate, including side views and age gaps. GPU recommended.",
+      "model_auraface": "AuraFace v1. Licence: Apache 2.0. Commercial use allowed; keep the Apache 2.0 notice. The publisher says its commercial training data may not cover every ethnicity well, so test it at the site. Close to ArcFace on frontal faces, weaker on side views and age gaps. GPU recommended. Downloads 261 MB on first start.",
+      "model_sface": "SFace (OpenCV). Licence: Apache 2.0 for the files, but the training data is not documented and the SFace paper trained on research-only datasets. Have that checked before relying on it commercially. Weaker than ArcFace and AuraFace. Small and fast; runs on CPU. Downloads 39 MB on first start.",
+      "model_custom": "Custom model. Licence: whatever applies to your file, such as a commercially licensed InsightFace model or one fine-tuned on consented client data. You are responsible for its licence and training data. Set custom_model_path (Advanced Settings). It must take a 112×112 RGB face scaled to [-1, 1]."
     },
     "lpr": {
       "globalDisabled": "The license plate recognition enrichment must be enabled for LPR features to function on this camera.",
@@ -1975,5 +1980,13 @@
     "onvif": {
       "autotrackingNoZones": "Autotracking requires at least one zone. Define a zone for this camera in Masks / Zones, then set it as a required zone below."
     }
+  },
+  "faceModel": {
+    "facenet": "FaceNet: CPU, licence unverified",
+    "arcface": "ArcFace: most accurate, non-commercial only",
+    "auraface": "AuraFace v1: Apache 2.0, commercial use allowed",
+    "sface": "SFace: CPU, Apache 2.0, training data undocumented",
+    "custom": "Custom model: your own licence",
+    "null": "Not set: follow Model size (small = FaceNet, large = ArcFace)"
   }
 }

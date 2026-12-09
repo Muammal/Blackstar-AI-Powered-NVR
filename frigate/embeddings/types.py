@@ -9,6 +9,10 @@ class EmbeddingTypeEnum(str, Enum):
 class EnrichmentModelTypeEnum(str, Enum):
     arcface = "arcface"
     facenet = "facenet"
+    # Black Star: other selectable face embedding models
+    auraface = "auraface"
+    sface = "sface"
+    custom_face = "custom_face"
     jina_v1 = "jina_v1"
     jina_v2 = "jina_v2"
     paddleocr = "paddleocr"

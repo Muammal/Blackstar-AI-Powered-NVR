@@ -9,8 +9,16 @@ import numpy as np
 from scipy import stats
 
 from frigate.config import FrigateConfig
+from frigate.config.classification import FaceModelEnum
 from frigate.const import FACE_DIR, MODEL_CACHE_DIR
-from frigate.embeddings.onnx.face_embedding import ArcfaceEmbedding, FaceNetEmbedding
+from frigate.embeddings.onnx.face_embedding import (
+    ArcfaceEmbedding,
+    AuraFaceEmbedding,
+    CustomFaceEmbedding,
+    FaceNetEmbedding,
+    OnnxFaceEmbedding,
+    SFaceEmbedding,
+)
 from frigate.log import redirect_output_to_logger
 
 logger = logging.getLogger(__name__)
@@ -349,12 +357,26 @@ class FaceNetRecognizer(FaceRecognizer):
         return label, max(0, round(score - blur_reduction, 2))
 
 
-class ArcFaceRecognizer(FaceRecognizer):
+class OnnxFaceRecognizer(FaceRecognizer):
+    """Black Star: class-mean recognizer for the 112x112 ONNX embedders."""
+
+    embedder_class: type[
+        ArcfaceEmbedding | AuraFaceEmbedding | SFaceEmbedding | CustomFaceEmbedding
+    ] = ArcfaceEmbedding
+    model_label = "ArcFace"
+
     def __init__(self, config: FrigateConfig):
         super().__init__(config)
         self.mean_embs: dict[str, np.ndarray] = {}
-        self.face_embedder: ArcfaceEmbedding = ArcfaceEmbedding(config.face_recognition)
         self.model_builder_queue: queue.Queue | None = None
+        self.face_embedder: OnnxFaceEmbedding | None = None
+
+        try:
+            self.face_embedder = self.embedder_class(config.face_recognition)
+        except Exception as e:
+            # e.g. a custom model path that does not exist: keep the NVR running
+            # with face recognition unable to match anyone, and say why.
+            logger.error(f"{self.model_label} face model could not be loaded: {e}")
 
     def clear(self) -> None:
         self.mean_embs = {}
@@ -384,6 +406,7 @@ class ArcFaceRecognizer(FaceRecognizer):
                         continue  # type: ignore[unreachable]
 
                     img = self.align_face(img, img.shape[1], img.shape[0])
+                    assert self.face_embedder is not None
                     emb = self.face_embedder([img])[0].squeeze()  # type: ignore[arg-type]
                     face_embeddings_map[name].append(emb)
 
@@ -391,6 +414,9 @@ class ArcFaceRecognizer(FaceRecognizer):
 
             assert self.model_builder_queue is not None
             self.model_builder_queue.put(face_embeddings_map)
+
+        if self.face_embedder is None:
+            return
 
         thread = threading.Thread(target=build_model, daemon=True)
         thread.start()
@@ -419,10 +445,10 @@ class ArcFaceRecognizer(FaceRecognizer):
             if embs:
                 self.mean_embs[name] = build_class_mean(embs)
 
-        logger.debug("Finished building ArcFace model")
+        logger.debug(f"Finished building {self.model_label} model")
 
     def classify(self, face_image: np.ndarray) -> tuple[str, float] | None:
-        if not self.landmark_detector:
+        if not self.landmark_detector or self.face_embedder is None:
             return None
 
         if not self.mean_embs:
@@ -449,10 +475,54 @@ class ArcFaceRecognizer(FaceRecognizer):
             magnitude_B = np.linalg.norm(mean_emb)
 
             cosine_similarity = dot_product / (magnitude_A * magnitude_B)
-            confidence = similarity_to_confidence(cosine_similarity)
+            confidence = similarity_to_confidence(
+                cosine_similarity, median=self.similarity_median
+            )
 
             if confidence > score:
                 score = confidence
                 label = name
 
         return label, max(0, round(score - blur_reduction, 2))
+
+
+class ArcFaceRecognizer(OnnxFaceRecognizer):
+    """InsightFace glintr100 (non-commercial research licence)."""
+
+
+class AuraFaceRecognizer(OnnxFaceRecognizer):
+    """Black Star: fal AuraFace v1 (Apache 2.0). ArcFace-style embeddings."""
+
+    embedder_class = AuraFaceEmbedding
+    model_label = "AuraFace"
+
+
+class SFaceRecognizer(OnnxFaceRecognizer):
+    """Black Star: OpenCV Zoo SFace (Apache 2.0).
+
+    OpenCV's recommended same-person cosine threshold is 0.363, a little higher
+    than ArcFace's, so the confidence curve is centred slightly higher.
+    """
+
+    embedder_class = SFaceEmbedding
+    model_label = "SFace"
+    similarity_median = 0.35
+
+
+class CustomFaceRecognizer(OnnxFaceRecognizer):
+    """Black Star: operator-supplied ONNX model (custom_model_path)."""
+
+    embedder_class = CustomFaceEmbedding
+    model_label = "Custom"
+
+
+def create_face_recognizer(config: FrigateConfig) -> FaceRecognizer:
+    """Black Star: build the recognizer for face_recognition.model / model_size."""
+    recognizers: dict[FaceModelEnum, type[FaceRecognizer]] = {
+        FaceModelEnum.facenet: FaceNetRecognizer,
+        FaceModelEnum.arcface: ArcFaceRecognizer,
+        FaceModelEnum.auraface: AuraFaceRecognizer,
+        FaceModelEnum.sface: SFaceRecognizer,
+        FaceModelEnum.custom: CustomFaceRecognizer,
+    }
+    return recognizers[config.face_recognition.resolved_model()](config)

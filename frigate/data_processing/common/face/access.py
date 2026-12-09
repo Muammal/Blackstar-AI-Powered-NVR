@@ -28,9 +28,7 @@ ACCESS_EXPIRED = "expired"
 ACCESS_NOT_YET_VALID = "not_yet_valid"
 
 
-def access_status(
-    window: dict[str, Any] | None, now: float
-) -> str | None:
+def access_status(window: dict[str, Any] | None, now: float) -> str | None:
     """Return None when authorized at ``now``, otherwise the reason it is not."""
     if not window:
         return None

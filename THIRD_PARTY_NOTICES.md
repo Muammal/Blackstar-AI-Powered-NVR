@@ -49,8 +49,11 @@ Components that need attention when the product is sold or shipped:
 | Component | Where | Licence | What it requires |
 |-----------|-------|---------|------------------|
 | FFmpeg 8 (static build, `--enable-gpl --enable-version3`, includes x264) | in the image, `/usr/lib/ffmpeg` | GPL v3 | Runs as a separate program. Ship this notice and offer the corresponding FFmpeg source (https://ffmpeg.org, build scripts at https://github.com/BtbN/FFmpeg-Builds) on request. |
-| ArcFace face embedding model (`arcface.onnx`, used by `model_size: large`) | downloaded on first start to `/config/model_cache/facedet` | InsightFace pretrained weights: **non-commercial research use only** | **Not cleared for commercial use.** Buy a commercial licence from InsightFace, or replace the model before selling. |
-| FaceNet model (`facenet.tflite`, used by `model_size: small`) and the face detector / landmark models | downloaded on first start | see the model's source repository | Verify the licence before commercial distribution. |
+| ArcFace face embedding model (`arcface.onnx`, `face_recognition.model: arcface`, or `model_size: large` with no model set) | downloaded on first start to `/config/model_cache/facedet` | InsightFace pretrained weights: **non-commercial research use only** | **Not cleared for commercial use.** Buy a commercial licence from InsightFace, or use another model for client installations. |
+| AuraFace v1 face embedding model (`auraface.onnx`, `model: auraface`), fal.ai, https://huggingface.co/fal/AuraFace-v1 (revision af6d057) | downloaded when selected, to `/config/model_cache/facedet` | Apache 2.0 | Commercial use allowed. Keep the Apache 2.0 licence and this notice when distributing the file. |
+| SFace face embedding model (`sface.onnx`, `model: sface`), OpenCV Zoo, https://huggingface.co/opencv/face_recognition_sface (revision 3d70824) | downloaded when selected | Apache 2.0 | Keep the licence and notice. Training dataset not documented; have it checked before commercial reliance. |
+| FaceNet model (`facenet.tflite`, `model: facenet`, or `model_size: small` with no model set) and the face detector / landmark models | downloaded on first start | see the model's source repository | Verify the licence before commercial distribution. |
+| Custom face model (`model: custom`, `custom_model_path`) | supplied by the operator | set by its supplier | The operator is responsible for its licence and training data. |
 | SSDLite MobileNet v2 object detector (OpenVINO) | in the image | Apache 2.0 | Keep this notice. |
 | NVIDIA CUDA / TensorRT runtime libraries | in the image | NVIDIA software licence agreements | Redistributable runtime components; keep NVIDIA's notices. |
 | go2rtc | in the image | MIT | Keep the notice. |

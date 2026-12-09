@@ -26,7 +26,12 @@ ffmpeg:
 # Face recognition: enrol people in Face Library (guided scan from any camera).
 face_recognition:
   enabled: true
-  model_size: large # large = ArcFace on the GPU; small = CPU model (lower accuracy)
+  # Face model. Licences differ; see README "Choosing a face model".
+  #   auraface = Apache 2.0, commercial use allowed, GPU (recommended for client sites)
+  #   arcface  = most accurate, NON-COMMERCIAL licence only (needs an InsightFace licence)
+  #   sface    = Apache 2.0, CPU, lower accuracy;  facenet = CPU, licence unverified
+  #   custom   = your own ONNX model, also set custom_model_path
+  model: auraface
   unauthorized_alerts:
     enabled: true
     min_unknown_faces: 3 # clear unknown face captures before an alert

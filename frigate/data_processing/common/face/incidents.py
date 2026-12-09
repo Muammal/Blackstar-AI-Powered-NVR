@@ -52,9 +52,7 @@ class IncidentStore:
         # fall back to any saved face crop if the recorded one is missing
         face = incident.get("face")
         if not face or not os.path.exists(os.path.join(folder, face)):
-            crops = sorted(
-                f for f in os.listdir(folder) if f.startswith("face-")
-            )
+            crops = sorted(f for f in os.listdir(folder) if f.startswith("face-"))
             incident["face"] = crops[0] if crops else None
 
         return incident

@@ -1360,6 +1360,14 @@
       "label": "Model size",
       "description": "Model size to use for face embeddings (small/large); larger may require GPU."
     },
+    "model": {
+      "label": "Face model",
+      "description": "Face embedding model: facenet, arcface (non-commercial only), auraface (Apache 2.0), sface (Apache 2.0) or custom. Unset follows model size."
+    },
+    "custom_model_path": {
+      "label": "Custom face model file",
+      "description": "ONNX model used when the face model is 'custom' (112×112 RGB input scaled to [-1, 1]). You are responsible for its licence."
+    },
     "unknown_score": {
       "label": "Unknown score threshold",
       "description": "Distance threshold below which a face is considered a potential match (higher = stricter)."

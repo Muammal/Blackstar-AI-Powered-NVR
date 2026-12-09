@@ -22,6 +22,9 @@ export interface BirdseyeConfig {
 export interface FaceRecognitionConfig {
   enabled: boolean;
   model_size: SearchModelSize;
+  /** Black Star: selected face embedding model; null = follow model_size */
+  model?: FaceModel | null;
+  custom_model_path?: string | null;
   unknown_score: number;
   detection_threshold: number;
   recognition_threshold: number;
@@ -44,6 +47,36 @@ export interface FaceRecognitionConfig {
 
 export type SearchModel = "jinav1" | "jinav2";
 export type SearchModelSize = "small" | "large";
+
+/** Black Star: selectable face embedding models */
+export const FACE_MODELS = [
+  "facenet",
+  "arcface",
+  "auraface",
+  "sface",
+  "custom",
+] as const;
+export type FaceModel = (typeof FACE_MODELS)[number];
+
+/** Black Star: commercial-use status of each face model's weights */
+export const FACE_MODEL_COMMERCIAL: Record<
+  FaceModel,
+  "allowed" | "notAllowed" | "unverified" | "yourResponsibility"
+> = {
+  facenet: "unverified",
+  arcface: "notAllowed",
+  auraface: "allowed",
+  sface: "allowed",
+  custom: "yourResponsibility",
+};
+
+/** Black Star: the face model in use (model wins, else model_size decides) */
+export function resolveFaceModel(face: {
+  model?: FaceModel | null;
+  model_size: SearchModelSize;
+}): FaceModel {
+  return face.model ?? (face.model_size === "small" ? "facenet" : "arcface");
+}
 
 export interface CameraConfig {
   friendly_name: string;

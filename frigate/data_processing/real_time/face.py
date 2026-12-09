@@ -20,10 +20,10 @@ from frigate.comms.event_metadata_updater import (
 from frigate.comms.inter_process import InterProcessRequestor
 from frigate.config import FrigateConfig
 from frigate.const import FACE_DIR, MODEL_CACHE_DIR
+from frigate.data_processing.common.face.catalog import licence_summary
 from frigate.data_processing.common.face.model import (
-    ArcFaceRecognizer,
-    FaceNetRecognizer,
     FaceRecognizer,
+    create_face_recognizer,
 )
 from frigate.types import TrackedObjectUpdateTypesEnum
 from frigate.util.builtin import EventsPerSecond, InferenceSpeed
@@ -90,10 +90,10 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
 
         self.label_map: dict[int, str] = {}
 
-        if self.face_config.model_size == "small":
-            self.recognizer = FaceNetRecognizer(self.config)
-        else:
-            self.recognizer = ArcFaceRecognizer(self.config)
+        # Black Star: selectable face model; log its licence so the operator
+        # can see what the deployment is allowed to do with it.
+        logger.info(licence_summary(self.face_config.resolved_model()))
+        self.recognizer = create_face_recognizer(self.config)
 
         self.recognizer.build()
 

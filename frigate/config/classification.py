@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from .base import FrigateBaseModel
 from .env import EnvString
@@ -9,6 +9,7 @@ __all__ = [
     "CameraFaceRecognitionConfig",
     "CameraLicensePlateRecognitionConfig",
     "CameraAudioTranscriptionConfig",
+    "FaceModelEnum",
     "FaceRecognitionConfig",
     "SemanticSearchConfig",
     "CameraSemanticSearchConfig",
@@ -19,6 +20,16 @@ __all__ = [
 class SemanticSearchModelEnum(str, Enum):
     jinav1 = "jinav1"
     jinav2 = "jinav2"
+
+
+class FaceModelEnum(str, Enum):
+    """Black Star: face embedding models. Licence notes live in face/catalog.py."""
+
+    facenet = "facenet"
+    arcface = "arcface"
+    auraface = "auraface"
+    sface = "sface"
+    custom = "custom"
 
 
 class EnrichmentsDeviceEnum(str, Enum):
@@ -335,7 +346,28 @@ class FaceRecognitionConfig(FrigateBaseModel):
     model_size: ModelSizeEnum = Field(
         default=ModelSizeEnum.small,
         title="Model size",
-        description="Model size to use for face embeddings (small/large); larger may require GPU.",
+        description="Model size to use for face embeddings (small/large); larger may require GPU. Ignored when 'model' is set.",
+    )
+    model: FaceModelEnum | None = Field(
+        default=None,
+        title="Face model",
+        description=(
+            "Black Star: face embedding model. facenet = small, CPU, licence unverified; "
+            "arcface = most accurate, NON-COMMERCIAL research licence only; "
+            "auraface = close to ArcFace, Apache 2.0, commercial use allowed; "
+            "sface = small, fast, Apache 2.0, training data undocumented; "
+            "custom = your own or separately licensed ONNX model (set custom_model_path). "
+            "Unset = follow model_size (small = facenet, large = arcface)."
+        ),
+    )
+    custom_model_path: str | None = Field(
+        default=None,
+        title="Custom face model file",
+        description=(
+            "Black Star: path to an ONNX face embedding model used when model is 'custom', "
+            "e.g. /config/models/client_face.onnx. It must take a 112x112 RGB face "
+            "normalised to [-1, 1] (InsightFace/ArcFace style). You are responsible for its licence."
+        ),
     )
     unknown_score: float = Field(
         title="Unknown score threshold",
@@ -391,6 +423,25 @@ class FaceRecognitionConfig(FrigateBaseModel):
         title="Unauthorized person alerts",
         description="Black Star: alert on and track people who are unknown or outside their access period.",
     )
+
+    @model_validator(mode="after")
+    def _check_custom_model(self) -> "FaceRecognitionConfig":
+        if self.model == FaceModelEnum.custom and not self.custom_model_path:
+            raise ValueError(
+                "face_recognition.model is 'custom' but custom_model_path is not set"
+            )
+        return self
+
+    def resolved_model(self) -> FaceModelEnum:
+        """Black Star: the model in use; model_size decides when model is unset."""
+        if self.model is not None:
+            return self.model
+
+        return (
+            FaceModelEnum.facenet
+            if self.model_size == ModelSizeEnum.small
+            else FaceModelEnum.arcface
+        )
 
 
 class CameraFaceRecognitionConfig(FrigateBaseModel):

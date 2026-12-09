@@ -197,6 +197,9 @@ class CudaGraphRunner(BaseModelRunner):
             EnrichmentModelTypeEnum.jina_v1.value,
             EnrichmentModelTypeEnum.jina_v2.value,
             EnrichmentModelTypeEnum.yolov9_license_plate.value,
+            # Black Star: an operator-supplied model may use ops or dynamic
+            # shapes CUDA graphs cannot capture.
+            EnrichmentModelTypeEnum.custom_face.value,
         ]
 
     # ORT performs two regular runs before it starts capturing, but on some
@@ -285,6 +288,9 @@ class OpenVINOModelRunner(BaseModelRunner):
             EnrichmentModelTypeEnum.jina_v1.value,
             EnrichmentModelTypeEnum.jina_v2.value,
             EnrichmentModelTypeEnum.arcface.value,
+            EnrichmentModelTypeEnum.auraface.value,
+            EnrichmentModelTypeEnum.sface.value,
+            EnrichmentModelTypeEnum.custom_face.value,
         ]
 
     @staticmethod
@@ -398,7 +404,12 @@ class OpenVINOModelRunner(BaseModelRunner):
         with _OPENVINO_LOCK:
             from frigate.embeddings.types import EnrichmentModelTypeEnum
 
-            if self.model_type in [EnrichmentModelTypeEnum.arcface.value]:
+            if self.model_type in [
+                EnrichmentModelTypeEnum.arcface.value,
+                EnrichmentModelTypeEnum.auraface.value,
+                EnrichmentModelTypeEnum.sface.value,
+                EnrichmentModelTypeEnum.custom_face.value,
+            ]:
                 # For face recognition models, create a fresh infer_request
                 # for each inference to avoid state pollution that causes incorrect results.
                 self.infer_request = self.compiled_model.create_infer_request()
