@@ -370,6 +370,22 @@ Downloads come from pinned versions, and AuraFace and SFace are checked against 
 SHA-256 before use. For an offline server, copy the file into `config/model_cache/facedet/`
 (`auraface.onnx`, `sface.onnx` or `arcface.onnx`) from a machine that has downloaded it.
 
+**Measured on Black Star test footage** (2026-12-09; one entrance camera, 4 enrolled people
+with one photo each, 29 face crops of 2 enrolled people and 171 of unenrolled or unrecognised
+faces; CPU only). Each model's confidence curve is calibrated so it accepts the same share of
+different-person pairs as ArcFace, so the rows compare like for like:
+
+| Model | Enrolled crops named correctly at confidence ≥ 0.9 | Unknown crops wrongly named | CPU time per face |
+|---|---|---|---|
+| ArcFace | 21 / 29 | 0 / 171 | ~300 ms |
+| AuraFace | 14 / 29 | 0 / 171 | ~70 ms |
+| SFace | 6 / 29 | 0 / 171 | ~18 ms |
+
+The crops were labelled by ArcFace itself, which flatters ArcFace, and the sample is small. Treat
+these numbers as a smoke test, not an accuracy figure. Enrolling several photos per person (the
+guided face scan) raises recognition for every model. With SFace, expect many people to stay
+"unknown" until they are close to the camera.
+
 ---
 
 ## Phone alerts

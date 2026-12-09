@@ -491,22 +491,31 @@ class ArcFaceRecognizer(OnnxFaceRecognizer):
 
 
 class AuraFaceRecognizer(OnnxFaceRecognizer):
-    """Black Star: fal AuraFace v1 (Apache 2.0). ArcFace-style embeddings."""
+    """Black Star: fal AuraFace v1 (Apache 2.0). ArcFace-style embeddings.
+
+    AuraFace scores every pair higher than ArcFace does (different people
+    averaged 0.48 cosine against ArcFace's 0.26 on the same faces), so ArcFace's
+    0.3 centre would let most strangers reach 0.9 confidence. 0.58 lets through
+    the same share of different-person pairs as ArcFace at 0.9 (measured on
+    Black Star test footage, 2026-12-09; re-check on site).
+    """
 
     embedder_class = AuraFaceEmbedding
     model_label = "AuraFace"
+    similarity_median = 0.58
 
 
 class SFaceRecognizer(OnnxFaceRecognizer):
     """Black Star: OpenCV Zoo SFace (Apache 2.0).
 
-    OpenCV's recommended same-person cosine threshold is 0.363, a little higher
-    than ArcFace's, so the confidence curve is centred slightly higher.
+    Centred at 0.56 so that, like ArcFace at 0.9 confidence, it lets through
+    the same share of different-person pairs (measured on Black Star test
+    footage, 2026-12-09; re-check on site).
     """
 
     embedder_class = SFaceEmbedding
     model_label = "SFace"
-    similarity_median = 0.35
+    similarity_median = 0.56
 
 
 class CustomFaceRecognizer(OnnxFaceRecognizer):

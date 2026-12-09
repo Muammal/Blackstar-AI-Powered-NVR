@@ -179,11 +179,13 @@ class TestRecognizerSelection(unittest.TestCase):
         self.assertIsNone(recognizer.classify(np.zeros((64, 64, 3), np.uint8)))
         self.assertIsNone(recognizer.embed(np.zeros((64, 64, 3), np.uint8)))
 
-    def test_sface_uses_its_own_calibration(self):
-        self.assertGreater(
-            face_model.SFaceRecognizer.similarity_median,
-            face_model.AuraFaceRecognizer.similarity_median,
-        )
+    def test_models_use_their_own_calibration(self):
+        # AuraFace and SFace score all pairs higher than ArcFace; ArcFace's
+        # centre would let strangers reach high confidence with them.
+        arcface = face_model.ArcFaceRecognizer.similarity_median
+        self.assertGreaterEqual(face_model.AuraFaceRecognizer.similarity_median, 0.55)
+        self.assertGreaterEqual(face_model.SFaceRecognizer.similarity_median, 0.55)
+        self.assertLess(arcface, 0.4)
 
 
 if __name__ == "__main__":
