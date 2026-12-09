@@ -245,6 +245,10 @@
       "title": "Documentation",
       "label": "Black Star documentation"
     },
+    "frigateDocumentation": {
+      "title": "Frigate documentation",
+      "label": "Upstream Frigate documentation (opens online)"
+    },
     "restart": "Restart Black Star",
     "live": {
       "title": "Live",

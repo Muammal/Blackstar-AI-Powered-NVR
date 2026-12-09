@@ -2,6 +2,7 @@ import {
   LuActivity,
   LuLanguages,
   LuLayers,
+  LuBookOpen,
   LuLifeBuoy,
   LuList,
   LuLogOut,
@@ -744,15 +745,30 @@ export default function GeneralSettings({
               {t("menu.help")}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <a href={getLocaleDocUrl("/")} target="_blank">
+            <Link to="/docs">
               <MenuItem
                 className={
                   isDesktop ? "cursor-pointer" : "flex items-center p-2 text-sm"
                 }
                 aria-label={t("menu.documentation.label")}
               >
-                <LuLifeBuoy className="mr-2 size-4" />
+                <LuBookOpen className="mr-2 size-4" />
                 <span>{t("menu.documentation.title")}</span>
+              </MenuItem>
+            </Link>
+            <a
+              href={getLocaleDocUrl("/")}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MenuItem
+                className={
+                  isDesktop ? "cursor-pointer" : "flex items-center p-2 text-sm"
+                }
+                aria-label={t("menu.frigateDocumentation.label")}
+              >
+                <LuLifeBuoy className="mr-2 size-4" />
+                <span>{t("menu.frigateDocumentation.title")}</span>
               </MenuItem>
             </a>
             {isAdmin && (

@@ -50,6 +50,7 @@ i18n
       "views/chat",
       "views/classificationModel",
       "views/configEditor",
+      "views/docs",
       "views/events",
       "views/explore",
       "views/exports",

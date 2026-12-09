@@ -516,7 +516,7 @@ Recordings are usually not backed up; size the RAID for the retention period ins
 ## Building from source and running the tests
 
 ```sh
-# Python unit tests (1,081 tests) inside the image, with the current source mounted
+# Python unit tests (1,093 tests) inside the image, with the current source mounted
 echo 'VERSION = "0.18.3-dev"' > frigate/version.py
 docker run --rm --workdir=/opt/frigate --entrypoint= \
   -v "$PWD/frigate:/opt/frigate/frigate" -v "$PWD/migrations:/opt/frigate/migrations" \

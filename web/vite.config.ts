@@ -12,6 +12,8 @@ export default defineConfig({
     "import.meta.vitest": "undefined",
   },
   server: {
+    // Black Star: the Documentation page bundles ../README.md and friends
+    fs: { allow: [path.resolve(__dirname, "..")] },
     proxy: {
       "/api": {
         target: `http://${proxyHost}`,

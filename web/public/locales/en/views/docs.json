@@ -1,0 +1,13 @@
+{
+  "documentTitle": "Documentation - Black Star",
+  "title": "Documentation",
+  "search": "Search the documentation",
+  "noResults": "No page matches your search.",
+  "group": {
+    "guide": "Black Star guide",
+    "reference": "Reference",
+    "frigate": "Frigate (upstream)"
+  },
+  "frigateDocs": "Frigate documentation",
+  "frigateDocsNote": "Black Star is built on Frigate 0.18. Its online documentation covers every standard option. Needs internet."
+}
