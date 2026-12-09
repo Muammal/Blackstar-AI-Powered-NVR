@@ -22,6 +22,17 @@ import licence from "../../../LICENSE?raw";
 
 const DOCS = buildDocs(readme, notices, licence);
 
+// README screenshots, bundled too; looked up by file name.
+const SCREENSHOTS: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("../../../docs/screenshots/*.{jpg,png,webp}", {
+      eager: true,
+      query: "?url",
+      import: "default",
+    }),
+  ).map(([path, url]) => [path.split("/").pop() ?? path, url]),
+);
+
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") {
     return String(node);
@@ -141,7 +152,18 @@ export default function Docs() {
         {...props}
       />
     ),
-    img: () => null,
+    img: ({ src = "", alt }) => {
+      const url = SCREENSHOTS[String(src).split("/").pop() ?? ""];
+
+      return url ? (
+        <img
+          src={url}
+          alt={alt ?? ""}
+          loading="lazy"
+          className="my-3 w-full rounded-lg border border-secondary-highlight"
+        />
+      ) : null;
+    },
     a: ({ node: _n, href = "", children }) => {
       const link = resolveDocLink(href, DOCS.anchors);
 

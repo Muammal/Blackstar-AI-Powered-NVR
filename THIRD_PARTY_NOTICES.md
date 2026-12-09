@@ -59,3 +59,24 @@ Components that need attention when the product is sold or shipped:
 | go2rtc | in the image | MIT | Keep the notice. |
 | nginx | in the image | BSD 2-clause | Keep the notice. |
 | ntfy (phone alerts) | separate container, pulled from Docker Hub | Apache 2.0 / GPL v2 (dual) | Not part of the Black Star image; customers pull it themselves. |
+
+## Screenshot footage
+
+The camera feeds in the README screenshots (`docs/screenshots/`) were drawn from these clips.
+They are not part of the software.
+
+Creative Commons Attribution (via YouTube):
+
+- "The City - People walking on the street overhead view" by Jonathan Lang - https://www.youtube.com/watch?v=26F_EcacVPU - Creative Commons Attribution license (reuse allowed) - 38 s
+- "People Walking to Office in an Urban City in the Morning. Copyright Free 4K Stock Videos." by Free 4K Stock Footage Library - https://www.youtube.com/watch?v=IGJGr2vhSig - Creative Commons Attribution license (reuse allowed) - 12 s
+- "Working in Open Space Office - Free HD Stock Footage (No Copyright)" by Free HD Stock Footage - https://www.youtube.com/watch?v=PEUIqPFXPRg - Creative Commons Attribution license (reuse allowed) - 15 s
+- "Walking Through Door | Copyright Free Video Footage" by Copyright Free Video Footage - https://www.youtube.com/watch?v=aM3_ony5T0E - Creative Commons Attribution license (reuse allowed) - 11 s
+- "People walking  street crowd no copyright 4k video ultra hd 100% free #4kvideo #4k #street #walking" by Crown Music - https://www.youtube.com/watch?v=tmq-p6gMhew - Creative Commons Attribution license (reuse allowed) - 24 s
+
+Pexels licence (free to use; attribution not required but given):
+
+- 18320892 "Parking Lot" by Oleh Budurov - https://www.pexels.com/video/parking-lot-18320892/
+- 4196207 "Drone Shot of a Busy Carpark" by Kelly - https://www.pexels.com/video/drone-shot-of-a-busy-carpark-4196207/
+- 4707190 "A Car Stopping in a Parking Lot" by Ricky Esquivel - https://www.pexels.com/video/a-car-stopping-in-a-parking-lot-4707190/
+- 7251545 "Couples Entering to the Building" by MART PRODUCTION - https://www.pexels.com/video/couples-entering-to-the-building-7251545/
+- 7652287 "A Group of People Walking Outside a Building" by Kindel Media - https://www.pexels.com/video/a-group-of-people-walking-outside-a-building-7652287/

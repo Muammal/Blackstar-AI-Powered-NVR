@@ -18,21 +18,22 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 ## Contents
 
 1. [Features](#features)
-2. [How it works](#how-it-works)
-3. [Hardware requirements and sizing](#hardware-requirements-and-sizing)
-4. [Network and ports](#network-and-ports)
-5. [Installation](#installation)
-6. [First start](#first-start)
-7. [Adding cameras](#adding-cameras)
-8. [Face Library, access periods and alerts](#face-library-access-periods-and-alerts)
-9. [Phone alerts](#phone-alerts)
-10. [Configuration reference (Black Star options)](#configuration-reference-black-star-options)
-11. [Operations: updates, backup, logs](#operations-updates-backup-logs)
-12. [Security and privacy](#security-and-privacy)
-13. [Troubleshooting](#troubleshooting)
-14. [Building from source and running the tests](#building-from-source-and-running-the-tests)
-15. [Known limitations](#known-limitations)
-16. [Licence](#licence)
+2. [Screenshots](#screenshots)
+3. [How it works](#how-it-works)
+4. [Hardware requirements and sizing](#hardware-requirements-and-sizing)
+5. [Network and ports](#network-and-ports)
+6. [Installation](#installation)
+7. [First start](#first-start)
+8. [Adding cameras](#adding-cameras)
+9. [Face Library, access periods and alerts](#face-library-access-periods-and-alerts)
+10. [Phone alerts](#phone-alerts)
+11. [Configuration reference (Black Star options)](#configuration-reference-black-star-options)
+12. [Operations: updates, backup, logs](#operations-updates-backup-logs)
+13. [Security and privacy](#security-and-privacy)
+14. [Troubleshooting](#troubleshooting)
+15. [Building from source and running the tests](#building-from-source-and-running-the-tests)
+16. [Known limitations](#known-limitations)
+17. [Licence](#licence)
 
 ---
 
@@ -66,6 +67,51 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 - Role-based users (admin / viewer, per-camera access), HTTPS, login rate limiting
 - HTTP API and MQTT for integration
 - Runs as Docker containers; installs offline from an image file
+
+---
+
+## Screenshots
+
+**Live view**: every camera at a glance, with the latest detections along the top. The **+** tile
+adds a camera.
+
+![Live view with six cameras](docs/screenshots/live.jpg)
+
+**Camera groups**: the **+** in a group opens this picker. Switch cameras on or off for the group,
+or add a new camera straight into it.
+
+![Picking the cameras in a group](docs/screenshots/add-cameras.jpg)
+
+**Review**: alerts and detections from every camera, with a timeline.
+
+![Review page](docs/screenshots/review.jpg)
+
+**Explore**: every tracked person, vehicle and bicycle, searchable by camera, label and date.
+
+![Explore page](docs/screenshots/explore.jpg)
+
+**Face Library**: recent recognitions with the name, or *Unknown* / *Unauthorized*, and the
+match score.
+
+![Face Library, recent recognitions](docs/screenshots/faces.jpg)
+
+**Security**: one incident per unauthorized person, with the cameras they passed and the
+tracking photos.
+
+![Security page with an incident](docs/screenshots/security.jpg)
+
+**Face model choice**: each model shows its licence and what it allows before you save.
+
+![Face recognition settings](docs/screenshots/face-model.jpg)
+
+**Built-in documentation**: this guide, searchable inside the app and available offline.
+
+![Documentation page](docs/screenshots/docs.jpg)
+
+*The screenshots come from a test system. The camera feeds are stock and Creative Commons
+video clips (credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#screenshot-footage)),
+and face recognition was off on them. Faces on the Face Library and Security pages are
+blurred, and the names are fictional.*
 
 ---
 
@@ -563,7 +609,33 @@ re-run them after merging a newer upstream release.
 
 ## Licence
 
-Copyright © 2026 Black Star. All rights reserved. See [LICENSE](LICENSE).
+**Black Star NVR is proprietary software.** Copyright © 2026 Black Star. All rights reserved.
+The Black Star name, logo and artwork, and all Black Star modifications and additions, may not be
+copied, modified, distributed, sublicensed or sold except under a written agreement with Black Star.
+The software is provided "as is", without warranty. Full text: [LICENSE](LICENSE).
 
-Black Star NVR includes open-source software, including Frigate (MIT License) and FFmpeg
-(GPL v3). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+It is built on open-source software, whose licences still apply to those parts:
+
+| Part | Licence | What it means for you |
+|---|---|---|
+| Frigate 0.18.3 (the base NVR) | MIT | Keep the Frigate copyright and licence notice; nothing else |
+| FFmpeg (video decoding, in the image) | GPL v3 | Ship the notice, and provide the FFmpeg source on request |
+| go2rtc, nginx, other image components | MIT, BSD and others | Keep their notices |
+| NVIDIA CUDA / TensorRT runtime | NVIDIA licence agreements | Redistributable runtime parts; keep NVIDIA's notices |
+| ntfy (phone alerts, separate container) | Apache 2.0 / GPL v2 | Pulled by the customer; not part of the image |
+
+**Face models** are downloaded separately and each has its own licence:
+
+| Model | Licence | Commercial use |
+|---|---|---|
+| AuraFace v1 (`model: auraface`) | Apache 2.0 | Allowed |
+| SFace (`model: sface`) | Apache 2.0 | Allowed (training data undocumented) |
+| ArcFace (`model: arcface`, or `model_size: large`) | InsightFace: non-commercial research only | **Not allowed** without a commercial InsightFace licence |
+| FaceNet (`model: facenet`, or `model_size: small`) | Unverified | Check before commercial use |
+| Custom (`model: custom`) | Set by its supplier | The operator's responsibility |
+
+See [Choosing a face model](#choosing-a-face-model) for how to pick one.
+
+Every component, its licence text and its obligations are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Keep that file and LICENSE with every copy you
+distribute.
