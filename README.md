@@ -27,13 +27,14 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 8. [Adding cameras](#adding-cameras)
 9. [Face Library, access periods and alerts](#face-library-access-periods-and-alerts)
 10. [Phone alerts](#phone-alerts)
-11. [Configuration reference (Black Star options)](#configuration-reference-black-star-options)
-12. [Operations: updates, backup, logs](#operations-updates-backup-logs)
-13. [Security and privacy](#security-and-privacy)
-14. [Troubleshooting](#troubleshooting)
-15. [Building from source and running the tests](#building-from-source-and-running-the-tests)
-16. [Known limitations](#known-limitations)
-17. [Licence](#licence)
+11. [Vision language models (optional)](#vision-language-models-optional)
+12. [Configuration reference (Black Star options)](#configuration-reference-black-star-options)
+13. [Operations: updates, backup, logs](#operations-updates-backup-logs)
+14. [Security and privacy](#security-and-privacy)
+15. [Troubleshooting](#troubleshooting)
+16. [Building from source and running the tests](#building-from-source-and-running-the-tests)
+17. [Known limitations](#known-limitations)
+18. [Licence](#licence)
 
 ---
 
@@ -237,28 +238,38 @@ after `retain_days`.
 ## Installation
 
 You need:
-- **a build machine** with Docker and Node.js 20+, to produce the image file once per release;
+- **a build machine** with Docker, to build the image from the source. It can be the customer
+  server itself, or any Linux, Windows or macOS machine with Docker;
 - **the customer server**: Ubuntu with an NVIDIA GPU (see sizing).
 
-### 1. Build the image (build machine)
+### 1. Build the image from the source
+
+The build needs only Docker 23 or newer: Node.js, the web build and the NVIDIA base image all run
+in containers pinned by digest in `Dockerfile.blackstar`, so every machine builds the same image
+from the same commit. Allow 40 GB of free disk, 8 GB of RAM, internet access, and 15–30 minutes
+for the first build (later builds reuse the cached layers).
 
 ```sh
 git clone <this repository> blackstar-nvr && cd blackstar-nvr
+git checkout <release tag or commit>     # build exactly the version that was tested
 
-# web UI
-cd web
-npm ci
-npm run build
-mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ && rm -rf dist/BASE_PATH
-cd ..
-
-# image (layered on the pinned NVIDIA TensorRT build of Frigate 0.18.3)
-echo 'VERSION = "0.18.3-a19e23a"' > frigate/version.py
-docker build -f Dockerfile.blackstar -t blackstar-nvr:0.18.3 .
-
-# export for offline installation (about 16 GB unpacked; several GB compressed)
-docker save blackstar-nvr:0.18.3 | gzip > blackstar-nvr-0.18.3.tar.gz
+./build.sh            # web checks, image build, the 1,093 Python tests, then the face models
 ```
+
+The last step downloads the face detector, AuraFace and SFace into `deploy/config/model_cache/`
+and checks each file against its published SHA-256, so the NVR starts without downloading
+anything. ArcFace is not downloaded: its licence does not allow client installations. Run
+`./build.sh --models-only` to fetch just the models, or `--no-models` to skip them.
+
+The image is tagged `blackstar-nvr:0.18.3`, and `docker inspect` shows the commit it was built
+from (label `org.opencontainers.image.revision`; `-dirty` means uncommitted changes).
+
+- Built on the customer server: continue with step 2 and skip `docker load` in step 3.
+- Built elsewhere: `./build.sh --save` also writes `blackstar-nvr-0.18.3.tar.gz` and its SHA-256
+  checksum for copying to the server.
+
+Every push to `main` runs the same `./build.sh` on GitHub Actions (`.github/workflows/build.yml`),
+so a commit with a green check builds and passes the tests on a clean machine.
 
 ### 2. Prepare the server (Ubuntu)
 
@@ -330,9 +341,9 @@ sign in* and keep at least 4 GB of RAM free.
 3. Open `https://<server-ip>:8971`, accept the certificate warning (self-signed; see
    [Security](#security-and-privacy) to install your own), log in as `admin`, and **change the
    password** (Settings → Users).
-4. On the first start with face recognition enabled, the face models are downloaded (a few
-   hundred MB). The server needs internet access once for this, or copy `config/model_cache`
-   from another installation for an offline site.
+4. The face models are already in `config/model_cache` if `./build.sh` fetched them and you
+   copied `deploy/` afterwards. Otherwise the NVR downloads them on the first start (a few
+   hundred MB, internet needed once).
 
 ---
 
@@ -456,6 +467,60 @@ phones then keep their own connection to the local server.
 
 ---
 
+## Vision language models (optional)
+
+A vision language model (VLM) running on the server adds:
+- **descriptions** of tracked people and vehicles ("man in a grey hoodie carrying a box towards
+  the side door"), searchable in Explore once semantic search is on;
+- **alert summaries** in Review, so guards can skim many alerts quickly;
+- the **Chat** page: questions in plain language, such as "who came through the entrance
+  after 6 pm?", answered from the NVR's own events.
+
+A VLM does **not** identify people: names still come from the face model. Do not use a VLM, or
+a cloud AI service, to recognise faces.
+
+The models run in the optional `ollama` service next to the NVR, with no published port, so
+camera images and questions stay on the server. The NVR can also use OpenAI, Azure OpenAI or
+Gemini, but that sends camera images off the site; check the client's data-protection rules first.
+
+### Models
+
+| Model | Download | GPU memory | Licence | Use |
+|---|---|---|---|---|
+| `qwen3-vl:8b` | 6.2 GB | ~8 GB | Apache 2.0 | **Recommended**: descriptions and chat on a 16 GB GPU |
+| `qwen3-vl:4b` | 3.3 GB | ~5 GB | Apache 2.0 | Small and fast: descriptions, or little free GPU memory |
+| `qwen3-vl:32b` | 20.9 GB | ~24 GB | Apache 2.0 | Most capable Qwen, for the Chat page; 32–48 GB GPU |
+| `qwen2.5vl:7b` | 6.0 GB | ~8 GB | Apache 2.0 | Previous Qwen generation |
+| `mistral-small3.2:24b` | 15.2 GB | ~18 GB | Apache 2.0 | Strong reasoning and chat; 24 GB GPU |
+| `gemma3:12b` | 8.2 GB | ~10 GB | Gemma Terms of Use | Commercial use under Google's terms and prohibited-use policy |
+
+Not offered: Llama 3.2 Vision (its licence withholds the vision-model rights from EU users),
+LLaVA and MiniCPM-V (research or registration-only licences).
+
+GPU memory is on top of the NVR's own use (2–3 GB plus about 100 MB per stream). The NVR,
+the face model and the VLM can share one GPU if it has enough memory; otherwise add a second GPU.
+Descriptions are written after the event, so they never delay an alert.
+
+### Setup
+
+```sh
+cd /opt/blackstar
+./setup-vlm.sh --list                      # models and licences
+./setup-vlm.sh                             # qwen3-vl:8b for descriptions and chat
+./setup-vlm.sh qwen3-vl:4b qwen3-vl:32b    # or two: small for descriptions, large for chat
+```
+
+The script sets `COMPOSE_PROFILES=vlm` in `.env` (so the service starts with the NVR), downloads
+the models, checks that each one answers, and prints the `genai` block for `config/config.yml`.
+Add the block, then `docker compose restart blackstar-nvr`. The same settings are under
+**Settings → Generative AI** in the web UI. With two models, both stay loaded
+(`OLLAMA_MAX_LOADED_MODELS=2`), so their GPU memory adds up.
+
+To search the descriptions in Explore, also enable semantic search (Settings → Enrichments;
+its models are a one-off download of about 350 MB).
+
+---
+
 ## Configuration reference (Black Star options)
 
 Under `face_recognition:` in `config.yml` (all can also be set in Settings → Face recognition):
@@ -564,27 +629,26 @@ Recordings are usually not backed up; size the RAID for the retention period ins
 
 ## Building from source and running the tests
 
+`./build.sh` runs all of the checks below in pinned containers. To run them one at a time:
+
 ```sh
-# Python unit tests (1,093 tests) inside the image, with the current source mounted
-echo 'VERSION = "0.18.3-dev"' > frigate/version.py
+# Web UI: type check, lint, unit tests (pinned Node container, no local Node.js needed)
+docker build -f Dockerfile.blackstar --target web-test .
+
+# Python unit tests (1,093 tests) inside the built image
 docker run --rm --workdir=/opt/frigate --entrypoint= \
-  -v "$PWD/frigate:/opt/frigate/frigate" -v "$PWD/migrations:/opt/frigate/migrations" \
+  -v "$PWD/frigate/test:/opt/frigate/frigate/test:ro" -v "$PWD/migrations:/opt/frigate/migrations:ro" \
   blackstar-nvr:0.18.3 python3 -u -m unittest
 
 # Black Star features only
-docker run --rm --workdir=/opt/frigate --entrypoint= -v "$PWD/frigate:/opt/frigate/frigate" \
+docker run --rm --workdir=/opt/frigate --entrypoint= -v "$PWD/frigate/test:/opt/frigate/frigate/test:ro" \
   blackstar-nvr:0.18.3 python3 -m unittest frigate.test.test_blackstar_unauthorized
-
-# type check
-docker run --rm --workdir=/opt/frigate --entrypoint= -v "$PWD/frigate:/opt/frigate/frigate" \
-  blackstar-nvr:0.18.3 python3 -m mypy --config-file frigate/mypy.ini frigate
 
 # Python lint and format (ruff, version pinned in docker/main/requirements-dev.txt)
 ruff check frigate && ruff format --check frigate
-
-# Web UI: type check, lint, unit tests
-cd web && npx tsc --noEmit && npm run lint && npx vitest run
 ```
+
+For UI development with live reload, install Node.js 20 and run `npm ci && npm run dev` in `web/`.
 
 `tools/blackstar/` holds the scripts that apply the Black Star brand assets and product name;
 re-run them after merging a newer upstream release.

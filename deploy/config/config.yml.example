@@ -45,6 +45,22 @@ face_recognition:
     ntfy_priority: 5
     public_url: "{FRIGATE_PUBLIC_URL}"
 
+# Optional: local vision language models (descriptions, alert summaries, Chat page).
+# Run ../setup-vlm.sh first (it downloads the models and prints this block), then uncomment.
+# One model for both roles, or two: a small one for descriptions and a larger one for chat.
+# genai:
+#   local_vlm:
+#     provider: ollama
+#     base_url: http://ollama:11434
+#     model: qwen3-vl:8b
+#     roles: [descriptions, chat]
+# objects:
+#   genai:
+#     enabled: true # describe tracked people and vehicles
+# review:
+#   genai:
+#     enabled: true # summarise each alert
+
 record:
   enabled: true
   continuous:

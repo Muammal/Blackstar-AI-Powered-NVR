@@ -1,8 +1,16 @@
-# Only send the built UI and the Python package to the build.
+# Send only what the build uses. Later lines win.
 *
-!web/dist/**
+!web/**
+web/node_modules/**
+web/dist/**
+web/coverage/**
+web/test-results/**
+web/playwright-report/**
 !frigate/**
+frigate/test/**
+frigate/version.py
+!docs/screenshots/**
+!README.md
 !LICENSE
 !THIRD_PARTY_NOTICES.md
-frigate/test/**
 **/__pycache__/**

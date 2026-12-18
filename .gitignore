@@ -28,3 +28,8 @@ core
 docs/src/components/DockerComposeGenerator/config/devices.ts
 docs/src/components/DockerComposeGenerator/config/hardware.ts
 docs/src/components/DockerComposeGenerator/config/ports.ts
+
+# build.sh outputs
+.python-tests.log
+blackstar-nvr-*.tar.gz
+blackstar-nvr-*.tar.gz.sha256

@@ -1,0 +1,282 @@
+% Black Star NVR - datasheet, solution overview and setup guide.
+% Build: pdflatex blackstar-datasheet.tex   (run twice for the table of contents)
+%        or: tectonic blackstar-datasheet.tex
+% Edit the fields below for each client or release; everything else picks them up.
+\documentclass[10pt,a4paper]{article}
+
+% ------------------------------------------------------------------ fields
+\newcommand{\product}{Black Star NVR}
+\newcommand{\version}{0.18.3}
+\newcommand{\docdate}{December 2026}
+\newcommand{\preparedfor}{[Client name]}
+\newcommand{\contact}{[Sales contact, phone, e-mail]}
+\newcommand{\facemodel}{AuraFace v1 (Apache 2.0)}
+% ------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=18mm,top=22mm,bottom=20mm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../screenshots/}{../../tools/blackstar/}}
+\definecolor{accent}{HTML}{B3261E}
+\definecolor{ink}{HTML}{1F1F1F}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{band}{HTML}{F2F2F2}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\renewcommand{\arraystretch}{1.25}
+\color{ink}
+
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}[{\color{accent}\titlerule[1pt]}]
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\small\color{muted}\product\ \version}
+\fancyhead[R]{\small\color{muted}Datasheet and setup guide}
+\fancyfoot[L]{\small\color{muted}\docdate}
+\fancyfoot[R]{\small\color{muted}\thepage}
+
+\newcommand{\shot}[2]{%
+  \begin{figure}[H]\centering
+  \includegraphics[width=\linewidth]{#1}\\[-2pt]
+  {\small\color{muted}#2}
+  \end{figure}}
+\newcommand{\cmd}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ================================================================== cover
+\thispagestyle{empty}
+\begin{minipage}[c]{0.22\linewidth}
+  \includegraphics[width=\linewidth]{blackstar-logo-source.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.74\linewidth}
+  {\fontsize{26}{30}\selectfont\bfseries \product}\\[4pt]
+  {\Large\color{accent} AI video recorder with face recognition at entrances}\\[6pt]
+  {\color{muted}Datasheet, solution overview and setup guide \textbullet\ Version \version\ \textbullet\ \docdate}
+\end{minipage}
+
+\vspace{10pt}
+\includegraphics[width=\linewidth]{live.jpg}
+
+\vspace{6pt}
+\begin{tabularx}{\linewidth}{@{}X X X@{}}
+\textbf{\color{accent}Recognise} &
+\textbf{\color{accent}Alert} &
+\textbf{\color{accent}Stay on site} \\
+Enrolled staff and visitors are named on screen in real time. &
+Unknown faces and expired visitor passes reach the guard's phone with a photo within seconds. &
+Video, faces and alerts are processed and stored on a server at the customer's site.
+\end{tabularx}
+
+\vfill
+{\small\color{muted}Prepared for: \preparedfor\\ Contact: \contact}
+
+\newpage
+\tableofcontents
+\vspace{8pt}
+
+% ================================================================== datasheet
+\section{Datasheet}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{0.27\linewidth}X@{}}
+\toprule
+Product & \product\ \version, based on the open-source Frigate NVR 0.18.3 \\
+Deployment & On-premises server, Docker containers, installs offline from an image file \\
+Cameras & Any IP camera with RTSP (H.264 / H.265); ONVIF discovery in the add-camera wizard \\
+Recording & 24/7 and motion-based, separate retention for footage, alerts and detections \\
+Detection & People, vehicles and other objects on CPU or NVIDIA GPU; zones and masks \\
+Face recognition & Selectable model; deployed with \facemodel \\
+Enrolment & Guided face scan from any camera: five poses, three photos each \\
+Access control & Permanent people, or access periods between two dates and times (visitor passes) \\
+Alerts & Web app (panel and sound), browser push, phone push via a private ntfy server, MQTT, webhook (JSON with the face image) \\
+Incidents & Sightings of one unknown person across cameras grouped into one incident, with tracking photos every 10\,s \\
+Live view & WebRTC / MSE in the browser, RTSP restream for other systems \\
+Users & Admin and viewer roles, per-camera access, HTTPS, login rate limiting \\
+AI assistant (optional) & Local vision language models (Qwen3-VL, Mistral Small, Gemma 3): event descriptions, alert summaries and a chat page; runs on the server \\
+Integration & HTTP API, MQTT, webhook, RTSP restream \\
+Data retention & Incidents and face photos deleted automatically after 14 days (configurable) \\
+Documentation & Built into the web app, available offline \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Server sizing}
+\begin{tabularx}{\linewidth}{@{}l l X l l@{}}
+\toprule
+\textbf{Site} & \textbf{Cameras} & \textbf{CPU} & \textbf{RAM} & \textbf{GPU (NVIDIA)} \\
+\midrule
+Pilot & up to 4 & 4 cores (Core i5 8th gen or newer) & 8 GB & 6 GB VRAM \\
+Small & up to 8 & 6--8 cores (Core i7, Ryzen 7, Xeon E) & 16 GB & RTX 4060 8 GB, T4 \\
+Medium & 9--24 & 12--16 cores (Xeon Silver, EPYC) & 32 GB & RTX 4000 Ada, L4 \\
+Large & 25--48 & 24+ cores & 64 GB & L4, or two GPUs \\
+\bottomrule
+\end{tabularx}
+
+{\small\color{muted}Ubuntu 24.04 LTS Server, SSD system disk (128 GB+), dedicated RAID volume for recordings, 1 GbE.
+Above 48 cameras, split across servers of about 40 cameras each. Confirm in a pilot with the customer's cameras.}
+
+\subsection{Storage}
+Storage per camera per day (GB) $=$ bitrate (Mbps) $\times$ 10.8.
+
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+\textbf{Camera stream} & \textbf{Bitrate} & \textbf{Per day} & \textbf{30 days, 24/7} \\
+\midrule
+1080p H.265 & 2 Mbps & 22 GB & 0.65 TB \\
+1080p H.264 / 4 MP H.265 & 4 Mbps & 43 GB & 1.3 TB \\
+4K (8 MP) H.265 & 8 Mbps & 86 GB & 2.6 TB \\
+\bottomrule
+\end{tabularx}
+
+{\small\color{muted}Example: 16 cameras at 4 Mbps for 30 days need about 21 TB usable. Motion-only recording typically saves 50--80\%.}
+
+\subsection{Network ports}
+\begin{tabularx}{\linewidth}{@{}l l X l@{}}
+\toprule
+\textbf{Port} & \textbf{Protocol} & \textbf{Purpose} & \textbf{Expose to} \\
+\midrule
+8971 & HTTPS & Web app and API (login required) & Security office LAN / VPN \\
+8554 & RTSP & Restream to other systems & LAN, only if needed \\
+8555 & TCP + UDP & WebRTC live view & Same clients as 8971 \\
+8080 & HTTP & Phone alerts (ntfy) & Guards' Wi-Fi / VPN \\
+\bottomrule
+\end{tabularx}
+
+% ================================================================== explanation
+\section{How the solution works}
+
+Each camera sends two streams. The full-quality main stream is recorded as it is, without
+re-encoding, so recording costs almost no processing power. A smaller sub-stream (typically
+1280$\times$720 at 5 frames per second) is analysed.
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{Motion and objects.} The server looks for motion, and only where something moves
+      does it run the object detector, which finds people and vehicles.
+\item \textbf{Faces.} For every person, a face detector looks for a face. A visible face is turned
+      into a numeric fingerprint by the face model and compared with the Face Library.
+\item \textbf{Access check.} A recognised person inside their access period is authorised and shown
+      in green with their name. A face that stays unknown after several clear captures, or a person
+      outside their access period, is unauthorised and shown in red.
+\item \textbf{Alerts and incidents.} An unauthorised person opens an incident: the guard is
+      alerted with the face photo, and while the person stays in view a tracking photo is saved
+      every 10 seconds. Sightings on other cameras within 30 minutes join the same incident.
+\end{enumerate}
+
+\shot{security.jpg}{Security page: one incident per unauthorised person, with route and tracking photos (faces blurred in this document).}
+
+\subsection{Main screens}
+\begin{minipage}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{review.jpg}\\
+{\small\color{muted}Review: alerts and detections with a timeline.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{explore.jpg}\\
+{\small\color{muted}Explore: every tracked person and vehicle, searchable.}
+\end{minipage}
+
+\vspace{6pt}
+\begin{minipage}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{faces.jpg}\\
+{\small\color{muted}Face Library: recent recognitions with match scores.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\includegraphics[width=\linewidth]{add-cameras.jpg}\\
+{\small\color{muted}Camera groups: pick cameras or add a new one.}
+\end{minipage}
+
+\subsection{Privacy by design}
+\begin{itemize}
+\item All processing and storage stay on the customer's server; no cloud service is needed.
+\item Incidents, face crops and tracking photos are deleted after the retention period.
+\item The phone-alert server denies all access except the guards' and the NVR's accounts.
+\item No update checks or telemetry leave the site by default.
+\end{itemize}
+
+% ================================================================== setup
+\section{Setup}
+
+\subsection{Before installation}
+\begin{itemize}
+\item Server meeting the sizing table, with Ubuntu 24.04 LTS Server and an NVIDIA GPU.
+\item Network access from the server to every camera's RTSP port (usually 554).
+\item Camera user names and passwords, and each camera's sub-stream enabled (about 1280$\times$720, 5 fps).
+\item Consent or another legal basis for enrolling people, and CCTV and face-recognition signage.
+\end{itemize}
+
+\subsection{Installation}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item Install the NVIDIA driver, Docker Engine with the Compose plugin, and the NVIDIA Container
+      Toolkit. Check with \cmd{docker run --rm --gpus all ubuntu nvidia-smi}.
+\item Clone the source and build it on the server; this tests the build and downloads the
+      face models (15--30 minutes):\\
+      \cmd{git clone <repository> blackstar-nvr \&\& cd blackstar-nvr \&\& ./build.sh}
+\item Create the site folder (models included): \cmd{cp -r deploy/. /opt/blackstar/ \&\& cd /opt/blackstar}
+\item Copy \cmd{.env.example} to \cmd{.env} and fill in the time zone, storage path, camera
+      passwords and server address. Run \cmd{chmod 600 .env}.
+\item Copy \cmd{config/config.yml.example} to \cmd{config/config.yml}.
+\item Start: \cmd{docker compose up -d}.
+\item Open \cmd{https://<server-ip>:8971}. The first admin password is printed in
+      \cmd{docker logs blackstar-nvr}; change it at first login.
+\end{enumerate}
+
+\subsection{Cameras, people and alerts}
+\begin{enumerate}[label=\textbf{\arabic*.},resume]
+\item \textbf{Add cameras} with the \textbf{+} tile on the Live page. The wizard finds the
+      camera's streams (ONVIF) or lets you pick the brand. Put cameras in groups with the
+      group's \textbf{+}.
+\item \textbf{Enrol people} in the Face Library with the guided face scan, and give visitors an
+      access period.
+\item \textbf{Phone alerts}: run \cmd{./setup-ntfy.sh} to create the guards' account. Guards install
+      the ntfy app, add the server address, log in and subscribe to \cmd{security-alerts}.
+\item \textbf{Check}: walk past an entrance camera as an enrolled person (green name) and as an
+      unknown person (red label, incident and phone alert).
+\end{enumerate}
+
+\shot{face-model.jpg}{Settings: each face model shows its licence before it is saved.}
+
+\subsection{Operation}
+\begin{itemize}
+\item \textbf{Updates}: load the new image, then \cmd{docker compose up -d}.
+\item \textbf{Backup}: the \cmd{config/} folder (settings, database, Face Library, access periods).
+\item \textbf{Logs}: \cmd{docker logs blackstar-nvr}, or the Logs page in the web app.
+\item \textbf{Help}: the Documentation page in the web app covers every option, offline.
+\end{itemize}
+
+% ================================================================== licence
+\section{Licensing}
+\product\ is proprietary software, \copyright\ 2026 Black Star. It includes open-source
+software, including Frigate (MIT) and FFmpeg (GPL v3), listed in \cmd{THIRD\_PARTY\_NOTICES.md}.
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Face model} & \textbf{Licence} & \textbf{Commercial use} \\
+\midrule
+AuraFace v1 & Apache 2.0 & Allowed (default for client installations) \\
+SFace & Apache 2.0 & Allowed; CPU, lower accuracy \\
+ArcFace & InsightFace, non-commercial & Needs a commercial InsightFace licence \\
+FaceNet & Unverified & Check before commercial use \\
+\bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+{\small\color{muted}Accuracy depends on camera placement, light and enrolment quality; validate on site
+in a pilot. Face recognition needs a visible face: masks, hoods or a turned back prevent
+identification. Screenshots come from a test system with stock footage; faces are blurred and
+names are fictional.}
+
+\end{document}

@@ -4,3 +4,4 @@ config/*
 !config/config.yml.example
 storage/
 ntfy/
+ollama/

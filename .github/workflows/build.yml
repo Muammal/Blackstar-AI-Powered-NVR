@@ -1,0 +1,54 @@
+# Reference build: proves every commit builds and passes the tests in the same pinned
+# environment the client uses (./build.sh on a clean clone).
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint and web tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python lint and format (ruff, pinned in docker/main/requirements-dev.txt)
+        run: |
+          pip install --quiet "$(grep -E '^ruff' docker/main/requirements-dev.txt | tr -d ' ')"
+          ruff check frigate
+          ruff format --check frigate
+
+      - name: Web UI type check, lint and unit tests (pinned Node container)
+        run: docker build -f Dockerfile.blackstar --target web-test .
+
+  image:
+    name: Image build and Python tests
+    needs: checks
+    # The full image is about 16 GB; build it on main, on release tags and on request,
+    # not on every pull request.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space for the 16 GB image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Build and test (same script the client runs)
+        run: ./build.sh
