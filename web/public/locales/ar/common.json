@@ -1,7 +1,7 @@
 {
   "time": {
     "untilForTime": "حتى {{time}}",
-    "untilForRestart": "حتى يعاد تشغيل فرايجيت.",
+    "untilForRestart": "حتى يعاد تشغيل Black Star.",
     "untilRestart": "حتى إعادة التشغيل",
     "ago": "منذ {{timeAgo}}",
     "justNow": "في التو",
@@ -15,6 +15,322 @@
     "last7": "آخر 7 أيام",
     "lastMonth": "الشهر المنصرم",
     "5minutes": "5 دقائق",
-    "10minutes": "10 دقائق"
+    "10minutes": "10 دقائق",
+    "never": "أبدًا",
+    "30minutes": "30 دقيقة",
+    "1hour": "ساعة واحدة",
+    "12hours": "12 ساعة",
+    "24hours": "24 ساعة",
+    "pm": "م",
+    "am": "ص",
+    "yr": "{{time}} سنة",
+    "year_zero": "{{time}} سنة",
+    "year_one": "{{time}} سنة",
+    "year_two": "{{time}} سنتان",
+    "year_few": "{{time}} سنوات",
+    "year_many": "{{time}} سنة",
+    "year_other": "{{time}} سنة",
+    "mo": "{{time}} شهر",
+    "month_zero": "{{time}} شهر",
+    "month_one": "{{time}} شهر",
+    "month_two": "{{time}} شهران",
+    "month_few": "{{time}} أشهر",
+    "month_many": "{{time}} شهرًا",
+    "month_other": "{{time}} شهر",
+    "d": "{{time}} يوم",
+    "day_zero": "{{time}} يوم",
+    "day_one": "{{time}} يوم",
+    "day_two": "{{time}} يومان",
+    "day_few": "{{time}} أيام",
+    "day_many": "{{time}} يومًا",
+    "day_other": "{{time}} يوم",
+    "h": "{{time}} س",
+    "hour_zero": "{{time}} ساعة",
+    "hour_one": "{{time}} ساعة",
+    "hour_two": "{{time}} ساعتان",
+    "hour_few": "{{time}} ساعات",
+    "hour_many": "{{time}} ساعة",
+    "hour_other": "{{time}} ساعة",
+    "m": "{{time}} د",
+    "minute_zero": "{{time}} دقيقة",
+    "minute_one": "{{time}} دقيقة",
+    "minute_two": "{{time}} دقيقتان",
+    "minute_few": "{{time}} دقائق",
+    "minute_many": "{{time}} دقيقة",
+    "minute_other": "{{time}} دقيقة",
+    "s": "{{time}} ث",
+    "second_zero": "{{time}} ثانية",
+    "second_one": "{{time}} ثانية",
+    "second_two": "{{time}} ثانيتان",
+    "second_few": "{{time}} ثوانٍ",
+    "second_many": "{{time}} ثانية",
+    "second_other": "{{time}} ثانية",
+    "inProgress": "قيد التنفيذ",
+    "invalidStartTime": "وقت البدء غير صالح",
+    "invalidEndTime": "وقت الانتهاء غير صالح"
+  },
+  "unit": {
+    "speed": {
+      "mph": "ميل/ساعة",
+      "kph": "كم/ساعة"
+    },
+    "length": {
+      "feet": "قدم",
+      "meters": "متر"
+    },
+    "data": {
+      "kbps": "ك.بايت/ث",
+      "mbps": "م.بايت/ث",
+      "gbps": "ج.بايت/ث",
+      "kbph": "ك.بايت/ساعة",
+      "mbph": "م.بايت/ساعة",
+      "gbph": "ج.بايت/ساعة"
+    }
+  },
+  "label": {
+    "back": "رجوع",
+    "hide": "إخفاء {{item}}",
+    "show": "إظهار {{item}}",
+    "ID": "المعرّف",
+    "none": "لا شيء",
+    "all": "الكل",
+    "other": "أخرى"
+  },
+  "list": {
+    "two": "{{0}} و{{1}}",
+    "many": "{{items}} و{{last}}",
+    "separatorWithSpace": "، "
+  },
+  "field": {
+    "optional": "اختياري",
+    "internalID": "المعرّف الداخلي الذي يستخدمه Black Star في الإعدادات وقاعدة البيانات"
+  },
+  "button": {
+    "add": "إضافة",
+    "apply": "تطبيق",
+    "applying": "جارٍ التطبيق…",
+    "reset": "إعادة تعيين",
+    "undo": "تراجع",
+    "done": "تم",
+    "enabled": "مفعّل",
+    "enable": "تفعيل",
+    "disabled": "معطّل",
+    "disable": "تعطيل",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "copy": "نسخ",
+    "copiedToClipboard": "تم النسخ إلى الحافظة",
+    "back": "رجوع",
+    "history": "السجل",
+    "fullscreen": "ملء الشاشة",
+    "exitFullscreen": "الخروج من ملء الشاشة",
+    "pictureInPicture": "صورة داخل صورة",
+    "twoWayTalk": "تحدث ثنائي الاتجاه",
+    "cameraAudio": "صوت الكاميرا",
+    "on": "تشغيل",
+    "off": "إيقاف",
+    "edit": "تعديل",
+    "copyCoordinates": "نسخ الإحداثيات",
+    "delete": "حذف",
+    "yes": "نعم",
+    "no": "لا",
+    "download": "تنزيل",
+    "info": "معلومات",
+    "suspended": "معلّق",
+    "unsuspended": "إلغاء التعليق",
+    "play": "تشغيل",
+    "unselect": "إلغاء التحديد",
+    "export": "تصدير",
+    "deleteNow": "احذف الآن",
+    "next": "التالي",
+    "continue": "متابعة",
+    "modified": "معدّل",
+    "overridden": "مُخصّص",
+    "resetToGlobal": "إعادة إلى الإعداد العام",
+    "resetToDefault": "إعادة إلى الافتراضي",
+    "saveAll": "حفظ الكل",
+    "savingAll": "جارٍ حفظ الكل…",
+    "undoAll": "تراجع عن الكل",
+    "retry": "إعادة المحاولة"
+  },
+  "menu": {
+    "system": "النظام",
+    "systemMetrics": "مقاييس النظام",
+    "configuration": "الإعدادات",
+    "systemLogs": "سجلات النظام",
+    "profiles": "الملفات الشخصية",
+    "settings": "الإعدادات",
+    "configurationEditor": "محرر الإعدادات",
+    "languages": "اللغات",
+    "language": {
+      "en": "English (الإنجليزية)",
+      "ar": "العربية",
+      "withSystem": {
+        "label": "استخدام لغة النظام"
+      }
+    },
+    "appearance": "المظهر",
+    "darkMode": {
+      "label": "الوضع الداكن",
+      "light": "فاتح",
+      "dark": "داكن",
+      "withSystem": {
+        "label": "استخدام إعداد النظام للوضع الفاتح أو الداكن"
+      }
+    },
+    "withSystem": "النظام",
+    "theme": {
+      "label": "السمة",
+      "blue": "أزرق",
+      "green": "أخضر",
+      "nord": "نورد",
+      "red": "أحمر",
+      "highcontrast": "تباين عالٍ",
+      "default": "افتراضي"
+    },
+    "help": "المساعدة",
+    "documentation": {
+      "title": "الدليل",
+      "label": "دليل Black Star"
+    },
+    "frigateDocumentation": {
+      "title": "دليل Frigate",
+      "label": "دليل Frigate الأصلي (يُفتح على الإنترنت)"
+    },
+    "restart": "إعادة تشغيل Black Star",
+    "live": {
+      "title": "البث المباشر",
+      "allCameras": "كل الكاميرات",
+      "cameras": {
+        "title": "الكاميرات",
+        "count_zero": "لا توجد كاميرات",
+        "count_one": "كاميرا واحدة",
+        "count_two": "كاميرتان",
+        "count_few": "{{count}} كاميرات",
+        "count_many": "{{count}} كاميرا",
+        "count_other": "{{count}} كاميرا"
+      }
+    },
+    "review": "المراجعة",
+    "explore": "الاستكشاف",
+    "export": "التصدير",
+    "actions": "الإجراءات",
+    "uiPlayground": "ساحة تجربة الواجهة",
+    "features": "الميزات",
+    "faceLibrary": "مكتبة الوجوه",
+    "classification": "التصنيف",
+    "chat": "المحادثة",
+    "user": {
+      "title": "المستخدم",
+      "account": "الحساب",
+      "current": "المستخدم الحالي: {{user}}",
+      "anonymous": "مجهول",
+      "logout": "تسجيل الخروج",
+      "setPassword": "تعيين كلمة المرور"
+    },
+    "security": "الأمن"
+  },
+  "toast": {
+    "copyUrlToClipboard": "تم نسخ الرابط إلى الحافظة.",
+    "save": {
+      "title": "حفظ",
+      "error": {
+        "title": "تعذّر حفظ تغييرات الإعدادات: {{errorMessage}}",
+        "noMessage": "تعذّر حفظ تغييرات الإعدادات"
+      },
+      "success": "تم حفظ تغييرات الإعدادات."
+    }
+  },
+  "role": {
+    "title": "الدور",
+    "admin": "مسؤول",
+    "viewer": "مشاهد",
+    "desc": "للمسؤولين وصول كامل إلى كل ميزات واجهة Black Star. المشاهدون يقتصرون على مشاهدة الكاميرات وعناصر المراجعة والتسجيلات السابقة."
+  },
+  "pagination": {
+    "label": "التنقل بين الصفحات",
+    "previous": {
+      "title": "السابق",
+      "label": "الانتقال إلى الصفحة السابقة"
+    },
+    "next": {
+      "title": "التالي",
+      "label": "الانتقال إلى الصفحة التالية"
+    },
+    "more": "صفحات أخرى"
+  },
+  "accessDenied": {
+    "documentTitle": "الوصول مرفوض - Black Star",
+    "title": "الوصول مرفوض",
+    "desc": "ليس لديك صلاحية لعرض هذه الصفحة."
+  },
+  "notFound": {
+    "documentTitle": "غير موجود - Black Star",
+    "title": "404",
+    "desc": "الصفحة غير موجودة"
+  },
+  "selectItem": "تحديد {{item}}",
+  "readTheDocumentation": "اقرأ الدليل",
+  "information": {
+    "pixels": "{{area}} بكسل"
+  },
+  "no_items": "لا توجد عناصر",
+  "validation_errors": "أخطاء في التحقق",
+  "credentialField": {
+    "savedPlaceholder": "محفوظ — اتركه فارغًا للإبقاء على القيمة الحالية"
+  },
+  "unauthorizedAlert": {
+    "title": "شخص غير مصرّح له",
+    "reason": {
+      "unknown_zero": "شوهد الوجه دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "unknown_one": "شوهد الوجه مرة واحدة دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "unknown_two": "شوهد الوجه مرتين دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "unknown_few": "شوهد الوجه {{count}} مرات دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "unknown_many": "شوهد الوجه {{count}} مرة دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "unknown_other": "شوهد الوجه {{count}} مرة دون أن يطابق أي شخص في مكتبة الوجوه.",
+      "expired": "تم التعرّف على {{name}}، لكن فترة السماح بدخوله انتهت.",
+      "not_yet_valid": "تم التعرّف على {{name}} قبل بدء فترة السماح بدخوله.",
+      "spoof": "وجه يطابق {{name}} يبدو صورة أو شاشة هاتف/جهاز لوحي، وليس شخصًا حقيقيًا."
+    },
+    "track": "تتبّع هذا الشخص",
+    "dismiss": "تجاهل التنبيه",
+    "dismissAll": "تجاهل الكل",
+    "muteSound": "كتم صوت التنبيه",
+    "unmuteSound": "تشغيل صوت التنبيه"
+  },
+  "security": {
+    "documentTitle": "الأمن - Black Star",
+    "title": "الأمن",
+    "empty": "لم يتم رصد أي أشخاص غير مصرّح لهم.",
+    "disabled": "تنبيهات الأشخاص غير المصرّح لهم متوقفة. فعّلها من face_recognition ← unauthorized_alerts في الإعدادات.",
+    "unknownPerson": "شخص مجهول",
+    "reasonTitle": {
+      "expired": "{{name}} (انتهت فترة السماح)",
+      "not_yet_valid": "{{name}} (لم تبدأ فترة السماح)",
+      "spoof": "{{name}} (صورة أو شاشة محتملة)"
+    },
+    "reason": {
+      "unknown": "شوهد وجهه بوضوح لكنه لا يطابق أي شخص في مكتبة الوجوه.",
+      "expired": "تم التعرّف عليه على أنه {{name}}، وقد انتهت فترة السماح بدخوله.",
+      "not_yet_valid": "تم التعرّف عليه على أنه {{name}}، ولم تبدأ فترة السماح بدخوله بعد.",
+      "spoof": "طابق {{name}}، لكن الوجه يبدو صورة أو شاشة هاتف/جهاز لوحي معروضة أمام الكاميرا. تحقّق ممن كان موجودًا فعلًا."
+    },
+    "summary": "كاميرات: {{cameras}} · صور: {{photos}}",
+    "firstSeen": "أول ظهور",
+    "lastSeen": "آخر ظهور",
+    "cameras": "المسار",
+    "openEvent": "الحدث {{number}}",
+    "trackingPhotos_zero": "لا توجد صور تتبّع",
+    "trackingPhotos_one": "صورة تتبّع واحدة",
+    "trackingPhotos_two": "صورتا تتبّع",
+    "trackingPhotos_few": "صور التتبّع ({{count}})",
+    "trackingPhotos_many": "صور التتبّع ({{count}})",
+    "trackingPhotos_other": "صور التتبّع ({{count}})",
+    "noPhotos": "لا توجد صور تتبّع بعد. تُلتقط صورة كل بضع ثوانٍ ما دام الشخص ظاهرًا.",
+    "delete": "حذف الحادثة",
+    "deleted": "تم حذف الحادثة.",
+    "deleteFailed": "تعذّر حذف الحادثة."
   }
 }

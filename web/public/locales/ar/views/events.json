@@ -9,10 +9,16 @@
   "empty": {
     "alert": "لا توجد تنبيهات لمراجعتها",
     "detection": "لا توجد عمليات كشف لمراجعتها",
-    "motion": "لم يتم العثور على بيانات الحركة"
+    "motion": "لم يتم العثور على بيانات الحركة",
+    "recordingsDisabled": {
+      "title": "يجب تفعيل التسجيل",
+      "description": "لا تُنشأ عناصر المراجعة لكاميرا إلا عند تفعيل التسجيل لتلك الكاميرا."
+    }
   },
-  "timeline": "التسلسل الزمني",
-  "timeline.aria": "اختر التسلسل الزمني",
+  "timeline": {
+    "aria": "اختر التسلسل الزمني",
+    "label": "الخط الزمني"
+  },
   "events": {
     "label": "اﻷحداث",
     "aria": "اختر الأحداث",
@@ -20,6 +26,78 @@
   },
   "documentTitle": "مراجعة - Black Star",
   "recordings": {
-    "documentTitle": "التسجيلات - Black Star"
+    "documentTitle": "التسجيلات - Black Star",
+    "invalidSharedLink": "تعذّر فتح رابط التسجيل بسبب خطأ في قراءة الوقت.",
+    "invalidSharedCamera": "تعذّر فتح رابط التسجيل لأن الكاميرا غير معروفة أو غير مصرّح بها."
+  },
+  "zoomIn": "تكبير",
+  "zoomOut": "تصغير",
+  "detail": {
+    "label": "التفاصيل",
+    "noDataFound": "لا توجد تفاصيل للمراجعة",
+    "aria": "تبديل عرض التفاصيل",
+    "trackedObject_zero": "لا توجد عناصر",
+    "trackedObject_one": "عنصر واحد",
+    "trackedObject_two": "عنصران",
+    "trackedObject_few": "{{count}} عناصر",
+    "trackedObject_many": "{{count}} عنصرًا",
+    "trackedObject_other": "{{count}} عنصر",
+    "noObjectDetailData": "لا تتوفر تفاصيل للعنصر.",
+    "settings": "إعدادات عرض التفاصيل",
+    "alwaysExpandActive": {
+      "title": "توسيع العنصر النشط دائمًا",
+      "desc": "وسّع دائمًا تفاصيل عناصر المراجعة النشطة عند توفرها."
+    }
+  },
+  "objectTrack": {
+    "trackedPoint": "نقطة متتبَّعة",
+    "clickToSeek": "انقر للانتقال إلى هذا الوقت"
+  },
+  "calendarFilter": {
+    "last24Hours": "آخر 24 ساعة"
+  },
+  "markAsReviewed": "وضع علامة كمُراجَع",
+  "markTheseItemsAsReviewed": "وضع علامة على هذه العناصر كمُراجَعة",
+  "newReviewItems": {
+    "label": "عرض عناصر المراجعة الجديدة",
+    "button": "عناصر جديدة للمراجعة"
+  },
+  "selected_zero": "لم يُحدَّد شيء",
+  "selected_one": "تم تحديد عنصر واحد",
+  "selected_two": "تم تحديد عنصرين",
+  "selected_few": "تم تحديد {{count}} عناصر",
+  "selected_many": "تم تحديد {{count}} عنصرًا",
+  "selected_other": "تم تحديد {{count}} عنصر",
+  "select_all": "الكل",
+  "camera": "الكاميرا",
+  "detected": "تم رصده",
+  "normalActivity": "عادي",
+  "needsReview": "يحتاج مراجعة",
+  "securityConcern": "مصدر قلق أمني",
+  "motionSearch": {
+    "menuItem": "البحث في الحركة",
+    "openMenu": "خيارات الكاميرا"
+  },
+  "motionPreviews": {
+    "menuItem": "عرض معاينات الحركة",
+    "title": "معاينات الحركة: {{camera}}",
+    "mobileSettingsTitle": "إعدادات معاينة الحركة",
+    "mobileSettingsDesc": "اضبط سرعة التشغيل والتعتيم والقص، واختر تاريخًا لمراجعة مقاطع الحركة فقط.",
+    "dim": "تعتيم",
+    "dimAria": "ضبط شدة التعتيم",
+    "dimDesc": "زد التعتيم لإبراز مناطق الحركة.",
+    "speed": "السرعة",
+    "speedAria": "اختر سرعة تشغيل المعاينة",
+    "speedDesc": "اختر سرعة تشغيل مقاطع المعاينة.",
+    "back": "رجوع",
+    "empty": "لا توجد معاينات",
+    "noPreview": "المعاينة غير متاحة",
+    "seekAria": "انتقل في مشغّل {{camera}} إلى {{time}}",
+    "filter": "تصفية",
+    "filterDesc": "اختر مناطق لعرض المقاطع التي فيها حركة داخل تلك المناطق فقط.",
+    "filterClear": "مسح",
+    "crop": "القص حسب التصفية",
+    "cropAria": "تبديل قص المعاينات إلى المناطق المصفّاة",
+    "cropDesc": "كبّر المعاينات على مناطق التصفية المختارة بدل عرض الإطار كاملًا."
   }
 }

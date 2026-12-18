@@ -338,7 +338,7 @@
     },
     "semanticSearch": {
       "title": "Semantičko pretraživanje",
-      "desc": "Semantičko pretraživanje u Frigateu omogućuje pronalaženje praćenih objekata unutar tvojih preglednih stavki koristeći samu sliku, korisnički definirani tekstualni opis ili automatski generiran.",
+      "desc": "Semantičko pretraživanje u Black Staru omogućuje pronalaženje praćenih objekata unutar tvojih preglednih stavki koristeći samu sliku, korisnički definirani tekstualni opis ili automatski generiran.",
       "reindexNow": {
         "label": "Ponovno indeksiraj sada",
         "desc": "Reindeksiranje će generirati ugradnje za sve praćene objekte. Ovaj proces radi u pozadini i može maksimalno opteretiti CPU te potrajati dosta vremena, ovisno o broju praćenih objekata koje imaš.",
@@ -585,7 +585,7 @@
     "backToSettings": "Povratak na postavke kamere",
     "streams": {
       "title": "Omogući / Onemogući kamere",
-      "desc": "Privremeno onemogući kameru dok se frigate ponovno ne pokrene. Onemogućavanje kamere potpuno zaustavlja Frigateovu obradu streamova te kamere. Detekcija, snimanje i otklanjanje grešaka neće biti dostupni.<br /> <em>Napomena: Ovo ne onemogućuje go2rtc reemitiranja.</em>"
+      "desc": "Privremeno onemogući kameru dok se frigate ponovno ne pokrene. Onemogućavanje kamere potpuno zaustavlja Black Starovu obradu streamova te kamere. Detekcija, snimanje i otklanjanje grešaka neće biti dostupni.<br /> <em>Napomena: Ovo ne onemogućuje go2rtc reemitiranja.</em>"
     },
     "cameraConfig": {
       "add": "Dodaj kameru",
@@ -860,7 +860,7 @@
     },
     "notificationUnavailable": {
       "title": "Obavijesti nisu dostupne",
-      "desc": "Web push obavijesti zahtijevaju siguran kontekst (<code>https://...</code>). Ovo je ograničenje preglednika. Pristupite Frigateu sigurno kako biste koristili obavijesti."
+      "desc": "Web push obavijesti zahtijevaju siguran kontekst (<code>https://...</code>). Ovo je ograničenje preglednika. Pristupite Black Staru sigurno kako biste koristili obavijesti."
     },
     "globalSettings": {
       "title": "Globalna okruženja",

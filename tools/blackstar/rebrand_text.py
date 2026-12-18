@@ -6,31 +6,63 @@ Only the standalone word is replaced. Left untouched:
     (Python package, MQTT topics, paths, URLs)
 Python files: only string literals are edited, never code.
 
-Usage: python rebrand_text.py <repo-root>
+Translations other than English also get inflected and unspaced forms: "Frigaten" (fi) becomes
+"Black Starin", "Frigates" (da, de) "Black Stars", "Frigate를" (ko) "Black Star를", and
+"管理者はFrigate UI" (ja) "管理者はBlack Star UI". English is maintained by hand: it names the
+upstream Frigate project on purpose in a few places (documentation link, licence notes).
+
+Usage: python rebrand_text.py <repo-root>              everything (after an upstream merge)
+       python rebrand_text.py <repo-root> --locales    translations other than English only
 """
 import io
+import json
 import re
 import sys
 import tokenize
 from pathlib import Path
 
 ROOT = Path(sys.argv[1])
+LOCALES_ONLY = "--locales" in sys.argv[2:]
 NEW = "Black Star"
 WORD = re.compile(r"\bFrigate\b(?!\+| ?Plus)")
+# In translations: also next to non-Latin text (CJK, Korean particles) and with endings.
+LOCALE_WORD = re.compile(r"(?<![A-Za-z])Frigate(?!\+| ?Plus)([a-zà-öø-ÿ]*)")
+VOWELS = set("aeiouyäöåæø")
 counts = {}
+
+
+def locale_sub(lang: str, text: str) -> tuple[str, int]:
+    def rep(m: re.Match) -> str:
+        ending = m.group(1)
+        # Finnish adds an i between a consonant-final foreign name and its case ending
+        if lang == "fi" and ending and ending[0] not in VOWELS:
+            ending = "i" + ending
+        return NEW + ending
+
+    return LOCALE_WORD.subn(rep, text)
 
 
 def bump(kind, n):
     counts[kind] = counts.get(kind, 0) + n
 
 
-# 1) translation files: keys never contain the standalone word, so text-level is safe
+# 1) translation files (English excepted). Text-level is safe: the pattern needs "Frigate"
+#    after a non-letter and not before "Plus", which no key contains (check_locales.py).
 for f in (ROOT / "web/public/locales").rglob("*.json"):
+    lang = f.relative_to(ROOT / "web/public/locales").parts[0]
+    if lang == "en":
+        continue
     text = f.read_text(encoding="utf-8")
-    new, n = WORD.subn(NEW, text)
+    new, n = locale_sub(lang, text)
     if n:
+        json.loads(new)  # still valid JSON
         f.write_text(new, encoding="utf-8", newline="")
         bump("locale strings", n)
+
+if LOCALES_ONLY:
+    for k, v in counts.items():
+        print(f"{k}: {v}")
+    sys.exit(0)
 
 # 2) the few hard-coded UI strings
 for rel in [

@@ -164,11 +164,11 @@
     "title": "鏡頭設定",
     "streams": {
       "title": "串流",
-      "desc": "暫時停用鏡頭直到Frigate重新啟動。停用鏡頭會完全停止 Black Star 處理此鏡頭的串流。將會無法使用偵測、錄影和除錯功能。<br /><em>注意：這不會停用 go2rtc 的轉播功能。</em>"
+      "desc": "暫時停用鏡頭直到Black Star重新啟動。停用鏡頭會完全停止 Black Star 處理此鏡頭的串流。將會無法使用偵測、錄影和除錯功能。<br /><em>注意：這不會停用 go2rtc 的轉播功能。</em>"
     },
     "review": {
       "title": "審查",
-      "desc": "暫時啟用或停用此鏡頭的警報和偵測直到Frigate重新啟動。停用後，將不會產生新的審查項目。 ",
+      "desc": "暫時啟用或停用此鏡頭的警報和偵測直到Black Star重新啟動。停用後，將不會產生新的審查項目。 ",
       "alerts": "警報 ",
       "detections": "偵測 "
     },
@@ -186,10 +186,10 @@
       "selectDetectionsZones": "選擇偵測的區域",
       "limitDetections": "限制偵測至特定區域",
       "title": "審查分類",
-      "desc": "Frigate會將審查項目分類為「警報」同「偵測」。預設情況下，所有<em>人</em>同<em>車</em> 的物件都會被視為警報。你可以透過設定所需區域，細分審查項目分類。",
+      "desc": "Black Star會將審查項目分類為「警報」同「偵測」。預設情況下，所有<em>人</em>同<em>車</em> 的物件都會被視為警報。你可以透過設定所需區域，細分審查項目分類。",
       "selectAlertsZones": "選擇警報的區域",
       "toast": {
-        "success": "審查分類設定已儲存。請重新啟動Frigate以套用更改。"
+        "success": "審查分類設定已儲存。請重新啟動Black Star以套用更改。"
       },
       "unsavedChanges": "{{camera}}的審查分類設定尚未儲存"
     },
@@ -409,7 +409,7 @@
   "motionDetectionTuner": {
     "title": "移動偵測調校器",
     "desc": {
-      "title": "Frigate首先利用移動偵測作初步篩選，以判斷畫面中是否出現值得進行物件偵測的情況。",
+      "title": "Black Star首先利用移動偵測作初步篩選，以判斷畫面中是否出現值得進行物件偵測的情況。",
       "documentation": "閱讀移動調整指南"
     },
     "Threshold": {
@@ -491,7 +491,7 @@
   },
   "users": {
     "management": {
-      "desc": "管理此Frigate個體的用戶帳戶。",
+      "desc": "管理此Black Star個體的用戶帳戶。",
       "title": "用戶管理"
     },
     "addUser": "新增用戶",
@@ -565,7 +565,7 @@
       },
       "createUser": {
         "title": "建立新用戶",
-        "desc": "新增用戶帳戶，並指定可存取Frigate介面各區域的角色。",
+        "desc": "新增用戶帳戶，並指定可存取Black Star介面各區域的角色。",
         "usernameOnlyInclude": "用戶名稱只可包含字母、數字、句號或底線",
         "confirmPassword": "請確認你的密碼"
       },
@@ -606,12 +606,12 @@
     "title": "通知",
     "notificationSettings": {
       "title": "通知設定",
-      "desc": "Frigate可原生向你的裝置推送通知，無論在瀏覽器中運行或安裝為PWA。",
+      "desc": "Black Star可原生向你的裝置推送通知，無論在瀏覽器中運行或安裝為PWA。",
       "documentation": "閱讀文件"
     },
     "notificationUnavailable": {
       "title": "無法使用通知功能",
-      "desc": "網頁推送通知需在安全環境下運作（<code>https://…</code>），這是瀏覽器的限制。請透過安全連線存取Frigate以使用通知功能。",
+      "desc": "網頁推送通知需在安全環境下運作（<code>https://…</code>），這是瀏覽器的限制。請透過安全連線存取Black Star以使用通知功能。",
       "documentation": "閱讀文件"
     },
     "globalSettings": {
@@ -649,7 +649,7 @@
         "registerFailed": "儲存通知登記失敗。"
       },
       "success": {
-        "registered": "成功登記通知功能。必須重新啟動Frigate後，才能發送任何通知（包括測試通知）。",
+        "registered": "成功登記通知功能。必須重新啟動Black Star後，才能發送任何通知（包括測試通知）。",
         "settingSaved": "通知設定已儲存。"
       }
     },
@@ -696,7 +696,7 @@
     },
     "toast": {
       "error": "儲存設定變更失敗：{{errorMessage}}",
-      "success": "Frigate+設定已儲存。請重新啟動Frigate以套用更改。"
+      "success": "Frigate+設定已儲存。請重新啟動Black Star以套用更改。"
     },
     "restart_required": "需要重新啟動（已更改Frigate+模型）",
     "unsavedChanges": "Frigate+ 設定更改尚未儲存"
@@ -1262,11 +1262,11 @@
     "title": "鏡頭檢視設定",
     "object_descriptions": {
       "title": "生成式 AI 物件描述",
-      "desc": "暫時啟用／停用此鏡頭的生成式 AI 物件描述直到Frigate重新啟動。停用時，系統不會為此鏡頭的追蹤物件生成 AI 描述。"
+      "desc": "暫時啟用／停用此鏡頭的生成式 AI 物件描述直到Black Star重新啟動。停用時，系統不會為此鏡頭的追蹤物件生成 AI 描述。"
     },
     "review_descriptions": {
       "title": "生成式 AI 審查描述",
-      "desc": "暫時啟用／停用此鏡頭的生成式 AI 審查描述直到Frigate重新啟動。停用時，系統不會為此鏡頭的審查項目生成 AI 描述。"
+      "desc": "暫時啟用／停用此鏡頭的生成式 AI 審查描述直到Black Star重新啟動。停用時，系統不會為此鏡頭的審查項目生成 AI 描述。"
     },
     "review": {
       "title": "審查",
@@ -1291,7 +1291,7 @@
       "selectDetectionsZones": "選擇偵測的區域",
       "limitDetections": "限制偵測至特定區域",
       "toast": {
-        "success": "審查分類設定已儲存。請重新啟動Frigate以套用更改。"
+        "success": "審查分類設定已儲存。請重新啟動Black Star以套用更改。"
       }
     }
   }

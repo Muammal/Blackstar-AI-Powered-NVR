@@ -115,7 +115,7 @@
       },
       "title": "Semanttinen haku",
       "readTheDocumentation": "Lue dokumentaatio",
-      "desc": "Frigaten semanttisen haun kanssa voit hakea seurattuja kohteita esikatseluista joko kuvasta itsestään, käyttäjän määrittelemän teksti-kuvauksen perusteella tai automaattisesti generoidun kuvauksen kanssa."
+      "desc": "Black Starin semanttisen haun kanssa voit hakea seurattuja kohteita esikatseluista joko kuvasta itsestään, käyttäjän määrittelemän teksti-kuvauksen perusteella tai automaattisesti generoidun kuvauksen kanssa."
     },
     "faceRecognition": {
       "title": "Kasvojentunnistus",
@@ -552,7 +552,7 @@
         "desc": "Semanttisen haun upotuksiin käytetyn mallin koko."
       },
       "title": "Semanttinen haku",
-      "desc": "Semanttisen haun avulla Frigatessa voit etsiä seurattavia kohteita tarkistettavista kohteista joko kuvan, käyttäjän määrittämän tekstikuvauksen tai automaattisesti luodun kuvauksen avulla.",
+      "desc": "Semanttisen haun avulla Black Starissa voit etsiä seurattavia kohteita tarkistettavista kohteista joko kuvan, käyttäjän määrittämän tekstikuvauksen tai automaattisesti luodun kuvauksen avulla.",
       "reindexNow": {
         "label": "Uudelleenindeksoi nyt",
         "desc": "Uudelleindeksointi luo uudelleen upotukset kaikille seuratuille objekteille. Tämä prosessi suoritetaan taustalla ja voi kuormittaa prosessorin maksimiin ja viedä melko paljon aikaa riippuen seurattujen objektien määrästä.",

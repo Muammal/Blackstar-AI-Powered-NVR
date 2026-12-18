@@ -1,6 +1,6 @@
 {
   "exploreMore": "اكتشف المزيد من أجسام {{label}}",
-  "documentTitle": "اكتشف - فرايجيت",
+  "documentTitle": "اكتشف - Black Star",
   "generativeAI": "ذكاء اصطناعي مولد",
   "exploreIsUnavailable": {
     "title": "المتصفح غير متاح",
@@ -20,11 +20,254 @@
       "setup": {
         "visionModel": "نموذج الرؤية",
         "visionModelFeatureExtractor": "مستخرج ميزات نموذج الرؤية",
-        "textModel": "نموذج النص"
-      }
+        "textModel": "نموذج النص",
+        "textTokenizer": "مُجزّئ النص"
+      },
+      "tips": {
+        "context": "قد ترغب في إعادة فهرسة بصمات العناصر المتتبَّعة بعد تنزيل النماذج."
+      },
+      "error": "حدث خطأ. راجع سجلات Black Star."
     }
   },
   "details": {
-    "timestamp": "الطابع الزمني"
+    "timestamp": "الطابع الزمني",
+    "item": {
+      "title": "تفاصيل عنصر المراجعة",
+      "desc": "تفاصيل عنصر المراجعة",
+      "button": {
+        "share": "مشاركة عنصر المراجعة هذا",
+        "viewInExplore": "عرض في الاستكشاف"
+      },
+      "tips": {
+        "mismatch_zero": "تم رصد عناصر غير متاحة وضُمّنت في عنصر المراجعة هذا. هذه العناصر إما لم تستوفِ شروط التنبيه أو الرصد أو تم تنظيفها/حذفها.",
+        "mismatch_one": "تم رصد عنصر واحد غير متاح وضُمّن في عنصر المراجعة هذا. هذا العنصر إما لم يستوفِ شروط التنبيه أو الرصد أو تم تنظيفه/حذفه.",
+        "mismatch_two": "تم رصد عنصرين غير متاحين وضُمّنا في عنصر المراجعة هذا. هذان العنصران إما لم يستوفيا شروط التنبيه أو الرصد أو تم تنظيفهما/حذفهما.",
+        "mismatch_few": "تم رصد {{count}} عناصر غير متاحة وضُمّنت في عنصر المراجعة هذا. هذه العناصر إما لم تستوفِ شروط التنبيه أو الرصد أو تم تنظيفها/حذفها.",
+        "mismatch_many": "تم رصد {{count}} عنصرًا غير متاح وضُمّنت في عنصر المراجعة هذا. هذه العناصر إما لم تستوفِ شروط التنبيه أو الرصد أو تم تنظيفها/حذفها.",
+        "mismatch_other": "تم رصد {{count}} عنصر غير متاح وضُمّنت في عنصر المراجعة هذا. هذه العناصر إما لم تستوفِ شروط التنبيه أو الرصد أو تم تنظيفها/حذفها.",
+        "hasMissingObjects": "عدّل الإعدادات إذا أردت أن يحفظ Black Star العناصر المتتبَّعة للتسميات التالية: <em>{{objects}}</em>"
+      },
+      "toast": {
+        "success": {
+          "regenerate": "تم طلب وصف جديد من {{provider}}. قد يستغرق إنشاء الوصف الجديد بعض الوقت حسب سرعة المزوّد.",
+          "updatedSublabel": "تم تحديث التسمية الفرعية.",
+          "updatedLPR": "تم تحديث لوحة المركبة.",
+          "updatedAttributes": "تم تحديث السمات.",
+          "audioTranscription": "تم طلب التفريغ النصي للصوت. قد يستغرق بعض الوقت حسب سرعة خادم Black Star."
+        },
+        "error": {
+          "regenerate": "تعذّر طلب وصف جديد من {{provider}}: {{errorMessage}}",
+          "updatedSublabelFailed": "تعذّر تحديث التسمية الفرعية: {{errorMessage}}",
+          "updatedLPRFailed": "تعذّر تحديث لوحة المركبة: {{errorMessage}}",
+          "updatedAttributesFailed": "تعذّر تحديث السمات: {{errorMessage}}",
+          "audioTranscription": "تعذّر طلب التفريغ النصي للصوت: {{errorMessage}}"
+        }
+      }
+    },
+    "label": "التسمية",
+    "editSubLabel": {
+      "title": "تعديل التسمية الفرعية",
+      "desc": "أدخل تسمية فرعية جديدة لـ {{label}} هذا",
+      "descNoLabel": "أدخل تسمية فرعية جديدة لهذا العنصر المتتبَّع"
+    },
+    "editLPR": {
+      "title": "تعديل لوحة المركبة",
+      "desc": "أدخل قيمة جديدة للوحة المركبة لـ {{label}} هذا",
+      "descNoLabel": "أدخل قيمة جديدة للوحة المركبة لهذا العنصر المتتبَّع"
+    },
+    "editAttributes": {
+      "title": "تعديل السمات",
+      "desc": "اختر سمات التصنيف لـ {{label}} هذا"
+    },
+    "snapshotScore": {
+      "label": "درجة اللقطة"
+    },
+    "topScore": {
+      "label": "أعلى درجة",
+      "info": "أعلى درجة هي أعلى قيمة وسيطة للعنصر المتتبَّع، لذا قد تختلف عن الدرجة الظاهرة على الصورة المصغّرة في نتائج البحث."
+    },
+    "score": {
+      "label": "الدرجة"
+    },
+    "recognizedLicensePlate": "لوحة مركبة معروفة",
+    "attributes": "سمات التصنيف",
+    "estimatedSpeed": "السرعة التقديرية",
+    "objects": "العناصر",
+    "camera": "الكاميرا",
+    "zones": "المناطق",
+    "button": {
+      "findSimilar": "البحث عن المشابه",
+      "regenerate": {
+        "title": "إعادة الإنشاء",
+        "label": "إعادة إنشاء وصف العنصر المتتبَّع"
+      }
+    },
+    "description": {
+      "label": "الوصف",
+      "placeholder": "وصف العنصر المتتبَّع",
+      "aiTips": "لن يطلب Black Star وصفًا من مزوّد الذكاء الاصطناعي التوليدي حتى تنتهي دورة حياة العنصر المتتبَّع."
+    },
+    "expandRegenerationMenu": "توسيع قائمة إعادة الإنشاء",
+    "regenerateFromSnapshot": "إعادة الإنشاء من اللقطة",
+    "regenerateFromThumbnails": "إعادة الإنشاء من الصور المصغّرة",
+    "tips": {
+      "descriptionSaved": "تم حفظ الوصف",
+      "saveDescriptionFailed": "تعذّر تحديث الوصف: {{errorMessage}}"
+    },
+    "title": {
+      "label": "العنوان"
+    },
+    "scoreInfo": "معلومات الدرجة"
+  },
+  "trackedObjectDetails": "تفاصيل العنصر المتتبَّع",
+  "type": {
+    "details": "التفاصيل",
+    "snapshot": "اللقطة",
+    "thumbnail": "الصورة المصغّرة",
+    "video": "الفيديو",
+    "tracking_details": "تفاصيل التتبّع"
+  },
+  "trackingDetails": {
+    "title": "تفاصيل التتبّع",
+    "noImageFound": "لا توجد صورة لهذا الوقت.",
+    "createObjectMask": "إنشاء قناع للعنصر",
+    "adjustAnnotationSettings": "ضبط إعدادات التعليقات التوضيحية",
+    "scrollViewTips": "انقر لعرض اللحظات المهمة في دورة حياة هذا العنصر.",
+    "autoTrackingTips": "مواضع مربعات الإحاطة لن تكون دقيقة مع كاميرات التتبّع التلقائي.",
+    "count": "{{first}} من {{second}}",
+    "trackedPoint": "نقطة متتبَّعة",
+    "lifecycleItemDesc": {
+      "visible": "تم رصد {{label}}",
+      "entered_zone": "دخل {{label}} إلى {{zones}}",
+      "active": "أصبح {{label}} نشطًا",
+      "stationary": "أصبح {{label}} ثابتًا",
+      "attribute": {
+        "faceOrLicense_plate": "تم رصد {{attribute}} لـ {{label}}",
+        "other": "تم التعرّف على {{label}} كـ {{attribute}}"
+      },
+      "gone": "غادر {{label}}",
+      "heard": "تم سماع {{label}}",
+      "external": "تم رصد {{label}}",
+      "header": {
+        "zones": "المناطق",
+        "ratio": "النسبة",
+        "area": "المساحة",
+        "score": "الدرجة",
+        "computedScore": "الدرجة المحسوبة",
+        "topScore": "أعلى درجة",
+        "toggleAdvancedScores": "تبديل الدرجات المتقدمة"
+      }
+    },
+    "annotationSettings": {
+      "title": "إعدادات التعليقات التوضيحية",
+      "showAllZones": {
+        "title": "إظهار كل المناطق",
+        "desc": "أظهر المناطق دائمًا في الإطارات التي دخلت فيها العناصر منطقة ما."
+      },
+      "offset": {
+        "label": "إزاحة التعليقات التوضيحية",
+        "desc": "تأتي هذه البيانات من بث الرصد في الكاميرا لكنها تُعرض فوق صور بث التسجيل. من غير المرجح أن يكون البثان متزامنين تمامًا، لذلك لن يتطابق مربع الإحاطة مع الفيديو تمامًا. استخدم هذا الإعداد لإزاحة التعليقات التوضيحية إلى الأمام أو الخلف زمنيًا لمحاذاتها مع التسجيل.",
+        "millisecondsToOffset": "عدد أجزاء الثانية لإزاحة تعليقات الرصد. <em>الافتراضي: 0</em>",
+        "tips": "اخفض القيمة إذا كان الفيديو يسبق المربعات ونقاط المسار، وارفعها إذا كان متأخرًا عنها. يمكن أن تكون القيمة سالبة.",
+        "toast": {
+          "success": "تم حفظ إزاحة التعليقات التوضيحية لـ {{camera}} في ملف الإعدادات."
+        }
+      }
+    },
+    "carousel": {
+      "previous": "الشريحة السابقة",
+      "next": "الشريحة التالية"
+    }
+  },
+  "itemMenu": {
+    "downloadVideo": {
+      "label": "تنزيل الفيديو",
+      "aria": "تنزيل الفيديو"
+    },
+    "downloadSnapshot": {
+      "label": "تنزيل اللقطة",
+      "aria": "تنزيل اللقطة"
+    },
+    "downloadCleanSnapshot": {
+      "label": "تنزيل لقطة نظيفة",
+      "aria": "تنزيل لقطة نظيفة"
+    },
+    "viewTrackingDetails": {
+      "label": "عرض تفاصيل التتبّع",
+      "aria": "إظهار تفاصيل التتبّع"
+    },
+    "findSimilar": {
+      "label": "البحث عن المشابه",
+      "aria": "البحث عن عناصر متتبَّعة مشابهة"
+    },
+    "addTrigger": {
+      "label": "إضافة مشغّل",
+      "aria": "إضافة مشغّل لهذا العنصر المتتبَّع"
+    },
+    "audioTranscription": {
+      "label": "تفريغ نصي",
+      "aria": "طلب التفريغ النصي للصوت"
+    },
+    "submitToPlus": {
+      "label": "إرسال إلى Frigate+",
+      "aria": "إرسال إلى Frigate Plus"
+    },
+    "viewInHistory": {
+      "label": "عرض في السجل",
+      "aria": "عرض في السجل"
+    },
+    "deleteTrackedObject": {
+      "label": "حذف هذا العنصر المتتبَّع"
+    },
+    "showObjectDetails": {
+      "label": "إظهار مسار العنصر"
+    },
+    "hideObjectDetails": {
+      "label": "إخفاء مسار العنصر"
+    },
+    "debugReplay": {
+      "label": "إعادة تشغيل للتصحيح",
+      "aria": "عرض هذا العنصر المتتبَّع في إعادة تشغيل التصحيح"
+    },
+    "more": {
+      "aria": "المزيد"
+    }
+  },
+  "dialog": {
+    "confirmDelete": {
+      "title": "تأكيد الحذف",
+      "desc": "حذف هذا العنصر المتتبَّع يزيل اللقطة وأي بصمات محفوظة وأي سجلات تتبّع مرتبطة. تسجيلات هذا العنصر في عرض السجل <em>لن</em> تُحذف.<br /><br />هل تريد المتابعة؟"
+    },
+    "toast": {
+      "error": "خطأ أثناء حذف هذا العنصر المتتبَّع: {{errorMessage}}"
+    }
+  },
+  "noTrackedObjects": "لم يُعثر على عناصر متتبَّعة",
+  "fetchingTrackedObjectsFailed": "خطأ أثناء جلب العناصر المتتبَّعة: {{errorMessage}}",
+  "trackedObjectsCount_zero": "لا توجد عناصر متتبَّعة ",
+  "trackedObjectsCount_one": "عنصر متتبَّع واحد ",
+  "trackedObjectsCount_two": "عنصران متتبَّعان ",
+  "trackedObjectsCount_few": "{{count}} عناصر متتبَّعة ",
+  "trackedObjectsCount_many": "{{count}} عنصرًا متتبَّعًا ",
+  "trackedObjectsCount_other": "{{count}} عنصر متتبَّع ",
+  "searchResult": {
+    "tooltip": "تطابق {{type}} بنسبة {{confidence}}%",
+    "previousTrackedObject": "العنصر المتتبَّع السابق",
+    "nextTrackedObject": "العنصر المتتبَّع التالي",
+    "deleteTrackedObject": {
+      "toast": {
+        "success": "تم حذف العنصر المتتبَّع.",
+        "error": "تعذّر حذف العنصر المتتبَّع: {{errorMessage}}"
+      }
+    }
+  },
+  "aiAnalysis": {
+    "title": "تحليل الذكاء الاصطناعي"
+  },
+  "concerns": {
+    "label": "مخاوف"
+  },
+  "objectLifecycle": {
+    "noImageFound": "لا توجد صورة لهذا العنصر المتتبَّع."
   }
 }

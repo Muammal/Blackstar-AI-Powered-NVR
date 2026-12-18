@@ -28,6 +28,7 @@ import numpy as np
 REASON_UNKNOWN = "unknown"
 REASON_EXPIRED = "expired"  # same values as access.ACCESS_*
 REASON_NOT_YET_VALID = "not_yet_valid"
+REASON_SPOOF = "spoof"  # recognized, but the face looks like a photo or screen
 
 
 def unauthorized_label(reason: str, name: str | None, unknown_label: str) -> str:
@@ -36,6 +37,8 @@ def unauthorized_label(reason: str, name: str | None, unknown_label: str) -> str
         return f"{name} (access expired)"
     if reason == REASON_NOT_YET_VALID and name:
         return f"{name} (not yet valid)"
+    if reason == REASON_SPOOF and name:
+        return f"{name} (possible photo or screen)"
     return unknown_label
 
 
@@ -46,6 +49,7 @@ def is_unauthorized_label(text: str | None, unknown_label: str) -> bool:
         text == unknown_label
         or text.endswith(" (access expired)")
         or text.endswith(" (not yet valid)")
+        or text.endswith(" (possible photo or screen)")
     )
 
 
@@ -110,7 +114,9 @@ class UnauthorizedTracker:
             state.recognized = True
             return NO_DECISION
 
-        if state.recognized or state.reported:
+        # a liveness verdict can arrive after the person was already shown as recognized
+        spoof = confident and access_reason == REASON_SPOOF
+        if (state.recognized and not spoof) or state.reported:
             if not confident:
                 state.unknown_faces += 1
             return NO_DECISION

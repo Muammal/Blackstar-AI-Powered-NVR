@@ -32,7 +32,7 @@
     "general": "Yleiset tilastot - Black Star",
     "enrichments": "Rikastetut tilastot - Black Star",
     "logs": {
-      "frigate": "Frigaten lokit - Black Star",
+      "frigate": "Black Starin lokit - Black Star",
       "go2rtc": "Go2RTC lokit - Black Star",
       "nginx": "Nginx lokit - Black Star",
       "websocket": "Viestilokit - Black Star"

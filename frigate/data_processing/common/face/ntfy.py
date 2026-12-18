@@ -43,6 +43,12 @@ def alert_text(payload: dict[str, Any], camera_name: str) -> tuple[str, str]:
     if reason == "expired":
         title = f"Access expired: {name} at {camera_name}"
         message = f"{name} was recognized at {when}, but their access period has ended."
+    elif reason == "spoof":
+        title = f"Possible photo or screen: {name} at {camera_name}"
+        message = (
+            f"A face matching {name} was seen at {when}, but it looks like a photo "
+            "or a phone/tablet screen rather than a real person. Check the camera."
+        )
     elif reason == "not_yet_valid":
         title = f"Access not yet valid: {name} at {camera_name}"
         message = f"{name} was recognized at {when}, before their access period starts."

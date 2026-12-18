@@ -4,7 +4,8 @@
   "noPreviewFoundFor": "لا يوجد معاينة لـ{{cameraName}}",
   "submitFrigatePlus": {
     "title": "هل ترغب بإرسال هذه الصوره الى Frigate+؟",
-    "submit": "تقديم"
+    "submit": "تقديم",
+    "previewError": "تعذّر تحميل معاينة اللقطة. قد لا يكون التسجيل متاحًا حاليًا."
   },
   "livePlayerRequiredIOSVersion": "مطلوب نظام iOS 17.1 أو أكبر لهذا النوع من البث المباشر.",
   "cameraDisabled": "الكاميرا معطلة",
@@ -19,11 +20,34 @@
     },
     "latency": {
       "title": "التأخير:",
-      "value": "{{seconds}} ثانية"
-    }
+      "value": "{{seconds}} ثانية",
+      "short": {
+        "title": "التأخير",
+        "value": "{{seconds}} ث"
+      }
+    },
+    "totalFrames": "إجمالي الإطارات:",
+    "droppedFrames": {
+      "title": "الإطارات المفقودة:",
+      "short": {
+        "title": "مفقودة",
+        "value": "{{droppedFrames}} إطار"
+      }
+    },
+    "decodedFrames": "الإطارات المفكوكة:",
+    "droppedFrameRate": "معدل الإطارات المفقودة:"
   },
   "streamOffline": {
     "title": "البث دون اتصال بالإنترنت",
     "desc": "لم يتم استلام أي إطارات على دفق {{cameraName}} <code>detect</code>، تحقق من سجلات الأخطاء"
+  },
+  "cameraOff": "الكاميرا متوقفة",
+  "toast": {
+    "success": {
+      "submittedFrigatePlus": "تم إرسال الإطار إلى Frigate+"
+    },
+    "error": {
+      "submitFrigatePlusFailed": "تعذّر إرسال الإطار إلى Frigate+"
+    }
   }
 }

@@ -1,3 +1,72 @@
 {
-    "documentTitle": "المحادثات - Black Star"
+  "documentTitle": "المحادثات - Black Star",
+  "title": "محادثة Black Star",
+  "subtitle": "مساعدك الذكي لإدارة الكاميرات والحصول على المعلومات",
+  "placeholder": "اسأل عن أي شيء...",
+  "error": "حدث خطأ. حاول مجددًا.",
+  "processing": "جارٍ المعالجة...",
+  "toolsUsed": "الأدوات المستخدمة: {{tools}}",
+  "showTools": "إظهار الأدوات ({{count}})",
+  "hideTools": "إخفاء الأدوات",
+  "call": "استدعاء",
+  "result": "النتيجة",
+  "arguments": "المُدخلات:",
+  "response": "الرد:",
+  "attachment_chip_label": "{{label}} في {{camera}}",
+  "attachment_chip_remove": "إزالة المرفق",
+  "open_in_explore": "فتح في الاستكشاف",
+  "attach_event_aria": "إرفاق الحدث {{eventId}}",
+  "attachment_picker_paste_label": "أو الصق معرّف الحدث",
+  "attachment_picker_attach": "إرفاق",
+  "attachment_picker_placeholder": "إرفاق حدث",
+  "quick_reply_find_similar": "ابحث عن مشاهدات مشابهة",
+  "quick_reply_tell_me_more": "أخبرني المزيد عن هذا",
+  "quick_reply_when_else": "متى شوهد أيضًا؟",
+  "quick_reply_find_similar_text": "ابحث عن مشاهدات مشابهة لهذا.",
+  "quick_reply_tell_me_more_text": "أخبرني المزيد عن هذا.",
+  "quick_reply_when_else_text": "متى شوهد هذا أيضًا؟",
+  "anchor": "المرجع",
+  "similarity_score": "التشابه",
+  "no_similar_objects_found": "لم يُعثر على عناصر مشابهة.",
+  "semantic_search_required": "يجب تفعيل البحث الدلالي للعثور على عناصر مشابهة.",
+  "send": "إرسال",
+  "suggested_requests": "جرّب أن تسأل:",
+  "starting_requests": {
+    "show_recent_events": "عرض الأحداث الأخيرة",
+    "show_camera_status": "عرض حالة الكاميرات",
+    "recap": "ماذا حدث أثناء غيابي؟",
+    "watch_camera": "مراقبة كاميرا لرصد أي نشاط"
+  },
+  "starting_requests_prompts": {
+    "show_recent_events": "اعرض لي الأحداث الأخيرة خلال الساعة الماضية",
+    "show_camera_status": "ما الحالة الحالية لكاميراتي؟",
+    "recap": "ماذا حدث أثناء غيابي؟",
+    "watch_camera": "راقب الباب الأمامي وأخبرني إذا ظهر أحد"
+  },
+  "new_chat": "محادثة جديدة",
+  "settings": {
+    "title": "إعدادات المحادثة",
+    "show_stats": {
+      "title": "إظهار الإحصاءات",
+      "desc": "اعرض سرعة التوليد وحجم السياق لردود المحادثة.",
+      "while_generating": "أثناء التوليد",
+      "always": "دائمًا"
+    },
+    "auto_scroll": {
+      "title": "التمرير التلقائي",
+      "desc": "تابع الرسائل الجديدة عند وصولها."
+    }
+  },
+  "stats": {
+    "context": "{{tokens}} رمز",
+    "tokens_per_second": "{{rate}} رمز/ث"
+  },
+  "reasoning": {
+    "active": "جارٍ التفكير…",
+    "show": "إظهار التفكير",
+    "hide": "إخفاء التفكير"
+  },
+  "thinking": {
+    "toggle": "تبديل التفكير"
+  }
 }

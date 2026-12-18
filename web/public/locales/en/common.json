@@ -333,7 +333,8 @@
       "unknown_one": "Face seen {{count}} time without matching anyone in the Face Library.",
       "unknown_other": "Face seen {{count}} times without matching anyone in the Face Library.",
       "expired": "{{name}} was recognized, but their access period has ended.",
-      "not_yet_valid": "{{name}} was recognized before their access period starts."
+      "not_yet_valid": "{{name}} was recognized before their access period starts.",
+      "spoof": "A face matching {{name}} looks like a photo or a phone/tablet screen, not a real person."
     },
     "track": "Track this person",
     "dismiss": "Dismiss alert",
@@ -349,12 +350,14 @@
     "unknownPerson": "Unknown person",
     "reasonTitle": {
       "expired": "{{name}} (access expired)",
-      "not_yet_valid": "{{name}} (not yet valid)"
+      "not_yet_valid": "{{name}} (not yet valid)",
+      "spoof": "{{name}} (possible photo or screen)"
     },
     "reason": {
       "unknown": "Their face was seen clearly but matches nobody in the Face Library.",
       "expired": "Recognized as {{name}}, whose access period has ended.",
-      "not_yet_valid": "Recognized as {{name}}, whose access period has not started yet."
+      "not_yet_valid": "Recognized as {{name}}, whose access period has not started yet.",
+      "spoof": "Matched {{name}}, but the face looks like a photo or a phone/tablet screen held up to the camera. Check who was really there."
     },
     "summary": "{{cameras}} camera(s) · {{photos}} photo(s)",
     "firstSeen": "First seen",

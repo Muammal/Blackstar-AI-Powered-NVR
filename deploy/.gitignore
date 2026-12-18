@@ -5,3 +5,6 @@ config/*
 storage/
 ntfy/
 ollama/
+backups/
+backup.key
+*.before-restore-*

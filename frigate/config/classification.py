@@ -11,6 +11,8 @@ __all__ = [
     "CameraAudioTranscriptionConfig",
     "FaceModelEnum",
     "FaceRecognitionConfig",
+    "LivenessConfig",
+    "LivenessModeEnum",
     "SemanticSearchConfig",
     "CameraSemanticSearchConfig",
     "LicensePlateRecognitionConfig",
@@ -337,6 +339,37 @@ class UnauthorizedAlertConfig(FrigateBaseModel):
     )
 
 
+class LivenessModeEnum(str, Enum):
+    off = "off"
+    monitor = "monitor"
+    warn = "warn"
+    block = "block"
+
+
+class LivenessConfig(FrigateBaseModel):
+    """Black Star: check that a recognized face is a real person, not a photo or screen."""
+
+    mode: LivenessModeEnum = Field(
+        default=LivenessModeEnum.off,
+        title="Mode",
+        description="off; monitor = measure and log only (use during a pilot to choose the threshold); warn = alert guards when a recognized face looks like a photo or screen; block = also do not show the name until the face passes.",
+    )
+    threshold: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        title="Real-face threshold",
+        description="Average real-face score below which a face counts as a possible photo or screen. Lower it if real people are flagged; raise it if photos pass.",
+    )
+    min_frames: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        title="Frames before a decision",
+        description="Number of face captures of the same person averaged before deciding.",
+    )
+
+
 class FaceRecognitionConfig(FrigateBaseModel):
     enabled: bool = Field(
         default=False,
@@ -422,6 +455,11 @@ class FaceRecognitionConfig(FrigateBaseModel):
         default_factory=UnauthorizedAlertConfig,
         title="Unauthorized person alerts",
         description="Black Star: alert on and track people who are unknown or outside their access period.",
+    )
+    liveness: LivenessConfig = Field(
+        default_factory=LivenessConfig,
+        title="Liveness check",
+        description="Black Star: detect photos and phone or tablet screens held up to a camera to impersonate an enrolled person.",
     )
 
     @model_validator(mode="after")

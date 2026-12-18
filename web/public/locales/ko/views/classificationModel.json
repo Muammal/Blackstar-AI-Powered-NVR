@@ -172,7 +172,7 @@
       "allImagesRequired_other": "모든 이미지를 분류해 주세요. 남은 이미지: {{count}}장.",
       "generating": {
         "title": "샘플 이미지 생성 중",
-        "description": "Frigate이 녹화 영상에서 대표 이미지를 추출하고 있습니다. 잠시만 기다려 주세요..."
+        "description": "Black Star이 녹화 영상에서 대표 이미지를 추출하고 있습니다. 잠시만 기다려 주세요..."
       },
       "training": {
         "title": "모델 학습 중",

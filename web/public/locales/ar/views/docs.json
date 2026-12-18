@@ -1,0 +1,13 @@
+{
+  "documentTitle": "الدليل - Black Star",
+  "title": "الدليل",
+  "search": "ابحث في الدليل",
+  "noResults": "لا توجد صفحة تطابق بحثك.",
+  "group": {
+    "guide": "دليل Black Star",
+    "reference": "المرجع",
+    "frigate": "Frigate (الأصل)"
+  },
+  "frigateDocs": "دليل Frigate",
+  "frigateDocsNote": "Black Star مبني على Frigate 0.18. دليله على الإنترنت يشرح كل الخيارات القياسية. يحتاج اتصالًا بالإنترنت."
+}

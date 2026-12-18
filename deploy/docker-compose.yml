@@ -43,6 +43,26 @@ services:
     # camera passwords and alert settings, referenced in config.yml as {FRIGATE_...}
     env_file: .env
 
+  # Health watchdog: phone alert when a camera goes offline, 24/7 recording stops, a disk
+  # fills up, the GPU disappears or the NVR stops answering, plus a daily "all OK" report.
+  # Same image, own process, read-only access; uses the NVR's internal API on this network.
+  watchdog:
+    container_name: blackstar-watchdog
+    image: blackstar-nvr:${BLACKSTAR_VERSION:-0.18.3}
+    restart: unless-stopped
+    entrypoint: ["python3", "-u", "-m", "frigate.blackstar_watchdog"]
+    working_dir: /opt/frigate
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./config:/config:ro
+      - ${BLACKSTAR_STORAGE:-./storage}:/media/frigate:ro
+    environment:
+      TZ: ${TZ:-UTC}
+      FRIGATE_NTFY_TOKEN: ${FRIGATE_NTFY_TOKEN:-}
+      BLACKSTAR_SITE_NAME: ${BLACKSTAR_SITE_NAME:-Black Star NVR}
+      BLACKSTAR_WATCHDOG_DAILY_REPORT: ${BLACKSTAR_WATCHDOG_DAILY_REPORT:-08:00}
+      BLACKSTAR_WATCHDOG_DISK_WARN: ${BLACKSTAR_WATCHDOG_DISK_WARN:-90}
+
   # Phone alerts for guards: a private ntfy server on the same host.
   # Remove this service (and ntfy_* in config.yml) if you do not use phone alerts.
   ntfy:

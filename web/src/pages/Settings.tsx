@@ -667,9 +667,11 @@ export default function Settings() {
     go2rtc: { streams: Record<string, string | string[]> };
   }>(isAdmin ? "config/raw_paths" : null);
 
-  const visibleSettingsViews = !isAdmin
-    ? ALLOWED_VIEWS_FOR_VIEWER
-    : allSettingsViews;
+  // Black Star: the Frigate+ section (a separate upstream cloud service) is only shown once
+  // Frigate+ is set up, so client sites do not see an unrelated product name.
+  const visibleSettingsViews = (
+    !isAdmin ? ALLOWED_VIEWS_FOR_VIEWER : allSettingsViews
+  ).filter((view) => view !== "frigateplus" || Boolean(config?.plus?.enabled));
 
   const [unsavedChanges, setUnsavedChanges] = useState(false);
   const [confirmationDialogOpen, setConfirmationDialogOpen] = useState(false);

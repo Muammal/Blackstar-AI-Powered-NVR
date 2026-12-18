@@ -15,38 +15,6 @@ export const ANNOTATION_OFFSET_MIN = -10000;
 export const ANNOTATION_OFFSET_MAX = 10000;
 export const ANNOTATION_OFFSET_STEP = 50;
 
-export const supportedLanguageKeys = [
-  "en",
-  "es",
-  "pt",
-  "pt-BR",
-  "fr",
-  "de",
-  "it",
-  "ca",
-  "ro",
-  "nl",
-  "nb-NO",
-  "sv",
-  "zh-CN",
-  "zh-Hant",
-  "yue-Hant",
-  "ko",
-  "ja",
-  "vi",
-  "th",
-  "he",
-  "fa",
-  "ru",
-  "tr",
-  "pl",
-  "hr",
-  "bs",
-  "sk",
-  "sl",
-  "lt",
-  "uk",
-  "be",
-  "cs",
-  "hu",
-];
+// Black Star: the language menu offers English and Arabic. The other upstream translations
+// stay in public/locales but are not offered (they are incomplete for Black Star screens).
+export const supportedLanguageKeys = ["en", "ar"];

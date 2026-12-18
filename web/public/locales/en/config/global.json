@@ -1451,6 +1451,22 @@
         "label": "NVR address for alert links",
         "description": "Address phones use to open the NVR, e.g. https://192.168.1.10:8971. Tapping an alert opens the incident there."
       }
+    },
+    "liveness": {
+      "label": "Liveness check",
+      "description": "Black Star: detect photos and phone or tablet screens held up to a camera to impersonate an enrolled person.",
+      "mode": {
+        "label": "Mode",
+        "description": "off; monitor = measure and log only (use during a pilot to choose the threshold); warn = alert guards when a recognized face looks like a photo or screen; block = also do not show the name until the face passes."
+      },
+      "threshold": {
+        "label": "Real-face threshold",
+        "description": "Average real-face score below which a face counts as a possible photo or screen. Lower it if real people are flagged; raise it if photos pass."
+      },
+      "min_frames": {
+        "label": "Frames before a decision",
+        "description": "Number of face captures of the same person averaged before deciding."
+      }
     }
   },
   "lpr": {

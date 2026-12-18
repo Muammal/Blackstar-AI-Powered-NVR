@@ -31,7 +31,7 @@
         "noSessionDesc": "기록(History) 보기 툴바에서 작업(Actions) 버튼을 클릭하고 '디버그 리플레이'를 선택하여 시작하세요.",
         "goToRecordings": "기록으로 이동",
         "preparingClip": "클립 준비 중…",
-        "preparingClipDesc": "Frigate이 선택한 시간 범위의 녹화본을 이어 붙이는 중입니다. 긴 시간 범위의 경우 약 1분 정도 소요될 수 있습니다.",
+        "preparingClipDesc": "Black Star이 선택한 시간 범위의 녹화본을 이어 붙이는 중입니다. 긴 시간 범위의 경우 약 1분 정도 소요될 수 있습니다.",
         "startingCamera": "디버그 리플레이 시작 중…",
         "startError": {
             "title": "디버그 리플레이 시작 실패",

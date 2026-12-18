@@ -16,7 +16,7 @@ export type UnauthorizedAlert = {
   id: string;
   camera: string;
   timestamp: number;
-  reason: "unknown" | "expired" | "not_yet_valid";
+  reason: "unknown" | "expired" | "not_yet_valid" | "spoof";
   name: string | null;
   label: string;
   score: number;

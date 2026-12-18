@@ -49,7 +49,11 @@ export function LanguageProvider({
   const [language, setLanguage] = useState<string>(() => {
     try {
       const storedData = localStorage.getItem(storageKey);
-      const newLanguage = storedData || systemLanguage;
+      // a language chosen before the menu was limited falls back to the system choice
+      const newLanguage =
+        storedData && supportedLanguageKeys.includes(storedData)
+          ? storedData
+          : systemLanguage;
       i18next.changeLanguage(newLanguage);
       return newLanguage;
     } catch (error) {

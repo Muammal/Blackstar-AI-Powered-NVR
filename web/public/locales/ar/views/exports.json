@@ -1,9 +1,11 @@
 {
   "search": "بحث",
   "noExports": "لا يوجد تصديرات",
-  "documentTitle": "التصدير - فرايجيت",
-  "deleteExport": "حذف التصدير",
-  "deleteExport.desc": "هل أنت متأكد من رغبتك في حذف{{exportName}}؟",
+  "documentTitle": "التصدير - Black Star",
+  "deleteExport": {
+    "desc": "هل أنت متأكد من رغبتك في حذف{{exportName}}؟",
+    "label": "حذف التصدير"
+  },
   "editExport": {
     "title": "إعادة تسمية التصدير",
     "desc": "قم بإدخال اسم جديد لهذا التصدير.",
@@ -11,7 +13,140 @@
   },
   "toast": {
     "error": {
-      "renameExportFailed": "فشل إعادة تسمية التصدير: {{errorMessage}}"
+      "renameExportFailed": "فشل إعادة تسمية التصدير: {{errorMessage}}",
+      "assignCaseFailed": "تعذّر تحديث ربط القضية: {{errorMessage}}",
+      "caseSaveFailed": "تعذّر حفظ القضية: {{errorMessage}}",
+      "caseDeleteFailed": "تعذّر حذف القضية: {{errorMessage}}"
+    }
+  },
+  "headings": {
+    "cases": "القضايا",
+    "uncategorizedExports": "تصديرات غير مصنّفة"
+  },
+  "tooltip": {
+    "shareExport": "مشاركة التصدير",
+    "downloadVideo": "تنزيل الفيديو",
+    "editName": "تعديل الاسم",
+    "deleteExport": "حذف التصدير",
+    "assignToCase": "إضافة إلى قضية",
+    "removeFromCase": "إزالة من القضية"
+  },
+  "toolbar": {
+    "newCase": "قضية جديدة",
+    "addExport": "إضافة تصدير",
+    "editCase": "تعديل القضية",
+    "deleteCase": "حذف القضية"
+  },
+  "deleteCase": {
+    "label": "حذف القضية",
+    "desc": "هل تريد حذف {{caseName}}؟",
+    "descKeepExports": "ستبقى التصديرات متاحة كتصديرات غير مصنّفة.",
+    "descDeleteExports": "ستُحذف كل التصديرات في هذه القضية نهائيًا.",
+    "deleteExports": "حذف التصديرات أيضًا"
+  },
+  "caseDialog": {
+    "title": "إضافة إلى قضية",
+    "description": "اختر قضية موجودة أو أنشئ قضية جديدة.",
+    "selectLabel": "القضية",
+    "newCaseOption": "إنشاء قضية جديدة",
+    "nameLabel": "اسم القضية",
+    "descriptionLabel": "الوصف"
+  },
+  "caseCard": {
+    "emptyCase": "لا توجد تصديرات بعد"
+  },
+  "jobCard": {
+    "defaultName": "تصدير {{camera}}",
+    "queued": "في قائمة الانتظار",
+    "running": "قيد التشغيل",
+    "preparing": "جارٍ التحضير",
+    "copying": "جارٍ النسخ",
+    "encoding": "جارٍ الترميز",
+    "encodingRetry": "جارٍ الترميز (إعادة محاولة)",
+    "finalizing": "جارٍ الإنهاء"
+  },
+  "caseView": {
+    "noDescription": "لا يوجد وصف",
+    "createdAt": "أُنشئت {{value}}",
+    "exportCount_zero": "لا توجد تصديرات",
+    "exportCount_one": "تصدير واحد",
+    "exportCount_two": "تصديران",
+    "exportCount_few": "{{count}} تصديرات",
+    "exportCount_many": "{{count}} تصديرًا",
+    "exportCount_other": "{{count}} تصدير",
+    "cameraCount_zero": "لا توجد كاميرات",
+    "cameraCount_one": "كاميرا واحدة",
+    "cameraCount_two": "كاميرتان",
+    "cameraCount_few": "{{count}} كاميرات",
+    "cameraCount_many": "{{count}} كاميرا",
+    "cameraCount_other": "{{count}} كاميرا",
+    "showMore": "إظهار المزيد",
+    "showLess": "إظهار أقل",
+    "emptyTitle": "هذه القضية فارغة",
+    "emptyDescription": "أضف تصديرات غير مصنّفة موجودة للحفاظ على تنظيم القضية.",
+    "emptyDescriptionNoExports": "لا توجد تصديرات غير مصنّفة متاحة للإضافة بعد."
+  },
+  "caseEditor": {
+    "createTitle": "إنشاء قضية",
+    "editTitle": "تعديل القضية",
+    "namePlaceholder": "اسم القضية",
+    "descriptionPlaceholder": "أضف ملاحظات أو سياقًا لهذه القضية"
+  },
+  "addExportDialog": {
+    "title": "إضافة تصدير إلى {{caseName}}",
+    "searchPlaceholder": "ابحث في التصديرات غير المصنّفة",
+    "empty": "لا توجد تصديرات غير مصنّفة تطابق هذا البحث.",
+    "addButton_zero": "إضافة",
+    "addButton_one": "إضافة تصدير واحد",
+    "addButton_two": "إضافة تصديرين",
+    "addButton_few": "إضافة {{count}} تصديرات",
+    "addButton_many": "إضافة {{count}} تصديرًا",
+    "addButton_other": "إضافة {{count}} تصدير",
+    "adding": "جارٍ الإضافة..."
+  },
+  "selected_zero": "لم يُحدَّد شيء",
+  "selected_one": "تم تحديد عنصر واحد",
+  "selected_two": "تم تحديد عنصرين",
+  "selected_few": "تم تحديد {{count}} عناصر",
+  "selected_many": "تم تحديد {{count}} عنصرًا",
+  "selected_other": "تم تحديد {{count}} عنصر",
+  "bulkActions": {
+    "addToCase": "إضافة إلى قضية",
+    "moveToCase": "نقل إلى قضية",
+    "removeFromCase": "إزالة من القضية",
+    "delete": "حذف",
+    "deleteNow": "احذف الآن"
+  },
+  "bulkDelete": {
+    "title": "حذف التصديرات",
+    "desc_zero": "هل تريد الحذف؟",
+    "desc_one": "هل تريد حذف تصدير واحد؟",
+    "desc_two": "هل تريد حذف تصديرين؟",
+    "desc_few": "هل تريد حذف {{count}} تصديرات؟",
+    "desc_many": "هل تريد حذف {{count}} تصديرًا؟",
+    "desc_other": "هل تريد حذف {{count}} تصدير؟"
+  },
+  "bulkRemoveFromCase": {
+    "title": "إزالة من القضية",
+    "desc_zero": "إزالة من هذه القضية؟",
+    "desc_one": "إزالة تصدير واحد من هذه القضية؟",
+    "desc_two": "إزالة تصديرين من هذه القضية؟",
+    "desc_few": "إزالة {{count}} تصديرات من هذه القضية؟",
+    "desc_many": "إزالة {{count}} تصديرًا من هذه القضية؟",
+    "desc_other": "إزالة {{count}} تصدير من هذه القضية؟",
+    "descKeepExports": "ستُنقل التصديرات إلى غير المصنّفة.",
+    "descDeleteExports": "ستُحذف التصديرات نهائيًا.",
+    "deleteExports": "حذف التصديرات بدلًا من ذلك"
+  },
+  "bulkToast": {
+    "success": {
+      "delete": "تم حذف التصديرات",
+      "reassign": "تم تحديث ربط القضية",
+      "remove": "تمت إزالة التصديرات من القضية"
+    },
+    "error": {
+      "deleteFailed": "تعذّر حذف التصديرات: {{errorMessage}}",
+      "reassignFailed": "تعذّر تحديث ربط القضية: {{errorMessage}}"
     }
   }
 }

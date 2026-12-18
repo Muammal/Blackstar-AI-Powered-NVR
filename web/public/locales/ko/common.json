@@ -2,7 +2,7 @@
   "readTheDocumentation": "문서 읽기",
   "time": {
     "untilForTime": "{{time}}까지",
-    "untilForRestart": "Frigate가 재시작될 때까지.",
+    "untilForRestart": "Black Star가 재시작될 때까지.",
     "10minutes": "10분",
     "12hours": "12시간",
     "1hour": "1시간",

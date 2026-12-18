@@ -16,7 +16,7 @@
       }
     },
     "downloadingModels": {
-      "context": "Frigate이 시맨틱 검색 기능을 지원하기 위해 필요한 임베딩 모델을 다운로드하고 있습니다. 네트워크 연결 속도에 따라 몇 분 정도 걸릴 수 있습니다.",
+      "context": "Black Star이 시맨틱 검색 기능을 지원하기 위해 필요한 임베딩 모델을 다운로드하고 있습니다. 네트워크 연결 속도에 따라 몇 분 정도 걸릴 수 있습니다.",
       "setup": {
         "visionModel": "비전 모델",
         "visionModelFeatureExtractor": "비전 모델 특징 추출기",
@@ -40,7 +40,7 @@
       },
       "tips": {
         "mismatch_other": "사용할 수 없는 객체 {{count}}개가 감지되어 이 다시보기 항목에 포함되었습니다. 해당 객체는 알림 또는 감지 기준을 충족하지 못했거나 이미 정리/삭제되었습니다.",
-        "hasMissingObjects": "다음 레이블에 대해 Frigate이 추적 객체를 저장하도록 하려면 설정을 조정하세요: <em>{{objects}}</em>"
+        "hasMissingObjects": "다음 레이블에 대해 Black Star이 추적 객체를 저장하도록 하려면 설정을 조정하세요: <em>{{objects}}</em>"
       },
       "toast": {
         "success": {
@@ -100,7 +100,7 @@
     "description": {
       "label": "설명",
       "placeholder": "추적된 객체에 대한 설명",
-      "aiTips": "Frigate은 추적 객체의 수명주기가 완전히 끝날 때까지 생성형 AI 제공업체에 설명을 요청하지 않습니다."
+      "aiTips": "Black Star은 추적 객체의 수명주기가 완전히 끝날 때까지 생성형 AI 제공업체에 설명을 요청하지 않습니다."
     },
     "expandRegenerationMenu": "설명 재생성 메뉴 펼치기",
     "regenerateFromSnapshot": "스냅샷 기반으로 다시 생성",

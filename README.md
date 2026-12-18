@@ -316,10 +316,13 @@ docker compose up -d
 
 | File | Purpose |
 |---|---|
-| `docker-compose.yml` | the NVR and the ntfy phone-alert server |
+| `docker-compose.yml` | the NVR, the health watchdog, the ntfy phone-alert server and the optional local AI (ollama) |
 | `.env.example` | site settings and secrets (camera passwords, ntfy token, URLs) |
 | `config/config.yml.example` | starter configuration with face recognition and alerts enabled |
 | `setup-ntfy.sh` | creates the guards' and the NVR's ntfy accounts and token |
+| `setup-vlm.sh` | optional: downloads local vision language models and prints the config block |
+| `backup.sh` | encrypted backup of settings, database, Face Library and incidents; `--install-timer` runs it nightly |
+| `restore.sh` | checks (`--check`) or restores a backup |
 | `.gitignore` | keeps `.env`, `config.yml`, recordings and ntfy data out of git |
 
 Every `{FRIGATE_...}` placeholder used in `config.yml` must be defined in `.env` with a
@@ -385,6 +388,35 @@ Common RTSP paths:
    logged-in users (Settings → Notifications), on guards' phones (ntfy), and over MQTT/webhook.
 
 Deleting all of a person's photos removes them from the Face Library and clears their access period.
+
+### Liveness check
+
+Face recognition alone can be fooled by a printed photo or a phone held up to the camera. The
+liveness check looks at each face that matches someone, together with the area around it, and
+scores how likely it is a real face rather than a print or a screen. Scores of several captures
+are averaged before a decision.
+
+| `face_recognition.liveness.mode` | What happens |
+|---|---|
+| `off` | No check |
+| `monitor` | Scores are measured and written to the NVR log; no alerts. Use it during the pilot |
+| `warn` | A recognized face that looks like a photo or screen raises an alert "Name (possible photo or screen)" on the Security page and on guards' phones |
+| `block` | As `warn`, and the green name is only shown once the face has passed the check |
+
+`threshold` (default 0.5) is the average real-face score below which a face counts as a possible
+photo or screen; `min_frames` (default 3) is how many captures are averaged. Unauthorized alerts
+must be on for `warn` and `block` to alert.
+
+Limits, to tell the client plainly:
+
+- It is a passive, single-camera check (models: MiniFASNet by Minivision, Apache 2.0, shipped in
+  the image). It catches typical prints and screens at a normal distance; it does not stop masks
+  or a well-made replay on a large screen, and it is not a certified anti-spoofing system.
+- Results depend on camera angle, resolution and lighting. **Run `monitor` at the site first**:
+  walk past each entrance camera, then hold a printed photo and a phone showing an enrolled
+  person, and compare the scores in the log (`Liveness for …`) before choosing `threshold` and
+  switching to `warn`. On the development footage it has not yet been validated.
+- Guards stay in the loop: an alert means "check this person", not proof of fraud.
 
 ### Choosing a face model
 
@@ -552,6 +584,14 @@ Under `face_recognition.unauthorized_alerts:`:
 | `ntfy_priority` | `5` | ntfy priority 1–5 (5 = max: long vibration, pop-over on Android). |
 | `public_url` | – | NVR address used for the "Open incident" link in alerts. |
 
+Under `face_recognition.liveness:` (see [Liveness check](#liveness-check)):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `mode` | `off` | `off`, `monitor` (log scores only), `warn` (alert on a possible photo or screen) or `block` (also hold back the name until the face passes). |
+| `threshold` | `0.5` | Average real-face score below which a face counts as a possible photo or screen. |
+| `min_frames` | `3` | Face captures averaged before deciding (1–10). |
+
 Webhook / MQTT payload (`unauthorized_person`):
 
 ```json
@@ -582,13 +622,46 @@ Black Star API (admin only, under `https://<server>:8971/api/`): `GET /faces/acc
 | Update | `gunzip -c blackstar-nvr-<new>.tar.gz \| docker load`, set `BLACKSTAR_VERSION` in `.env`, `docker compose up -d` |
 | GPU use | `nvidia-smi`, or System → Metrics in the web UI |
 
-**Back up** (daily; safe while running):
-- `config/`: `config.yml`, the database `frigate.db` (events, users), `face_access.json`
-  (access periods) and `model_cache/` (saves re-downloading the models).
-- In the storage folder: `clips/faces/` (Face Library photos) and `clips/unauthorized/` (incidents).
-- `.env` and `ntfy/` (guard accounts). Store these encrypted: they contain passwords.
+### Health alerts (watchdog)
 
-Recordings are usually not backed up; size the RAID for the retention period instead.
+The `watchdog` container checks the system every minute and sends a push to the guards' ntfy
+topic when something has been wrong for 3 minutes, and again when it is resolved:
+
+- the NVR not responding (priority 5);
+- a camera offline, or a 24/7 camera that has stopped writing recordings (priority 5);
+- the GPU no longer reported;
+- the recordings or config disk at 90 % (warning) or 97 % (critical);
+- the last backup older than 36 hours (once backups are set up).
+
+Every morning at 08:00 it also sends a short daily report ("Daily check: all OK", or what needs
+attention, with cameras online, disk use and the last backup). Set `BLACKSTAR_SITE_NAME`
+(prefixes every title), `BLACKSTAR_WATCHDOG_DAILY_REPORT` (`HH:MM`, empty = off) and
+`BLACKSTAR_WATCHDOG_DISK_WARN` in `.env`. It uses the same `FRIGATE_NTFY_TOKEN` as the NVR and
+reads `config/` and the storage folder read-only. Logs: `docker compose logs -f watchdog`.
+
+### Backups
+
+Everything except video is backed up into one encrypted file (AES-256):
+`config/` (settings, the database with events and users, access periods), `.env`, `ntfy/` (guard
+accounts) and, from the storage folder, `clips/faces/` (Face Library) and `clips/unauthorized/`
+(incidents). Recordings are not backed up; size the RAID for the retention period instead. The
+models (`config/model_cache/`) are not included; `./build.sh --models-only` downloads them again.
+
+```bash
+cd /opt/blackstar/deploy
+sudo ./backup.sh                  # one backup now (the NVR keeps running)
+sudo ./backup.sh --install-timer  # every night at 02:30 (systemd timer)
+./restore.sh --check backups/blackstar-backup-<date>.tar.gz.enc   # test a backup, change nothing
+sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
+```
+
+- The first run creates `backup.key`. **Without this key no backup can be restored.** Keep a
+  copy away from the server (password manager or safe), not only next to the backups.
+- `.env`: `BACKUP_DIR` (default `./backups`; better a NAS or a second disk), `BACKUP_KEEP`
+  (default 14 backups) and `BACKUP_KEY_FILE`.
+- A restore stops the containers, moves the current files aside as `*.before-restore-<time>`
+  (nothing is deleted), unpacks the backup and starts everything again.
+- Test a restore with `--check` after installation and every few months.
 
 ---
 
@@ -668,6 +741,12 @@ re-run them after merging a newer upstream release.
 - Recognition needs a visible face. People wearing masks, hoods or helmets, or walking past with
   their back to the camera, are not identified and are not flagged.
 - The face models download on first start (internet needed once, or copy the model cache).
+- **Languages**: the web app offers English and Arabic (menu → Languages). Live, Review, Explore,
+  Export, Face Library, Security, alerts and Chat are fully in Arabic; the Settings and
+  configuration pages are still partly in English. The layout stays left-to-right. The Arabic
+  text was machine-assisted: have a native speaker review it before handing over.
+- **Liveness check**: passive and single-camera; it does not stop masks or high-quality replays
+  and has not been validated on site yet. See [Liveness check](#liveness-check).
 
 ---
 
@@ -697,6 +776,7 @@ It is built on open-source software, whose licences still apply to those parts:
 | ArcFace (`model: arcface`, or `model_size: large`) | InsightFace: non-commercial research only | **Not allowed** without a commercial InsightFace licence |
 | FaceNet (`model: facenet`, or `model_size: small`) | Unverified | Check before commercial use |
 | Custom (`model: custom`) | Set by its supplier | The operator's responsibility |
+| MiniFASNet liveness models (in the image) | Apache 2.0 (Minivision) | Allowed (keep the notice; training data undocumented) |
 
 See [Choosing a face model](#choosing-a-face-model) for how to pick one.
 

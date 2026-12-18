@@ -17,7 +17,57 @@
       "zones": "مناطق",
       "search_type": "نوع البحث",
       "sub_labels": "العلامات الفرعية",
-      "time_range": "النطاق الزمني"
+      "time_range": "النطاق الزمني",
+      "attributes": "السمات",
+      "before": "قبل",
+      "after": "بعد",
+      "min_score": "أدنى درجة",
+      "max_score": "أعلى درجة",
+      "min_speed": "أدنى سرعة",
+      "max_speed": "أعلى سرعة",
+      "recognized_license_plate": "لوحة مركبة معروفة",
+      "has_clip": "له مقطع",
+      "has_snapshot": "له لقطة"
+    },
+    "searchType": {
+      "thumbnail": "صورة مصغّرة",
+      "description": "الوصف"
+    },
+    "toast": {
+      "error": {
+        "beforeDateBeLaterAfter": "يجب أن يكون تاريخ 'before' بعد تاريخ 'after'.",
+        "afterDatebeEarlierBefore": "يجب أن يكون تاريخ 'after' قبل تاريخ 'before'.",
+        "minScoreMustBeLessOrEqualMaxScore": "يجب أن تكون 'min_score' أقل من 'max_score' أو مساوية لها.",
+        "maxScoreMustBeGreaterOrEqualMinScore": "يجب أن تكون 'max_score' أكبر من 'min_score' أو مساوية لها.",
+        "minSpeedMustBeLessOrEqualMaxSpeed": "يجب أن تكون 'min_speed' أقل من 'max_speed' أو مساوية لها.",
+        "maxSpeedMustBeGreaterOrEqualMinSpeed": "يجب أن تكون 'max_speed' أكبر من 'min_speed' أو مساوية لها."
+      }
+    },
+    "tips": {
+      "title": "طريقة استخدام عوامل التصفية النصية",
+      "desc": {
+        "text": "تساعدك عوامل التصفية على تضييق نتائج البحث. طريقة استخدامها في حقل الإدخال:",
+        "step1": "اكتب اسم عامل التصفية متبوعًا بنقطتين (مثل \"cameras:\").",
+        "step2": "اختر قيمة من الاقتراحات أو اكتب قيمتك.",
+        "step3": "استخدم عدة عوامل تصفية بكتابتها متتالية مع مسافة بينها.",
+        "step4": "عوامل تصفية التاريخ (before: و after:) تستخدم الصيغة {{DateFormat}}.",
+        "step5": "عامل تصفية النطاق الزمني يستخدم الصيغة {{exampleTime}}.",
+        "step6": "احذف عامل التصفية بالنقر على 'x' بجانبه.",
+        "exampleLabel": "مثال:"
+      }
+    },
+    "header": {
+      "currentFilterType": "قيم التصفية",
+      "noFilters": "عوامل التصفية",
+      "activeFilters": "عوامل التصفية النشطة"
     }
+  },
+  "similaritySearch": {
+    "title": "البحث بالتشابه",
+    "active": "البحث بالتشابه نشط",
+    "clear": "مسح البحث بالتشابه"
+  },
+  "placeholder": {
+    "search": "بحث…"
   }
 }

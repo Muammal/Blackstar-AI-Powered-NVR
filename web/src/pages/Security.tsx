@@ -22,7 +22,7 @@ type Sighting = {
 
 type Incident = {
   id: string;
-  reason: "unknown" | "expired" | "not_yet_valid";
+  reason: "unknown" | "expired" | "not_yet_valid" | "spoof";
   name: string | null;
   first_seen: number;
   last_seen: number;

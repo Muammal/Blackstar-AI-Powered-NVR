@@ -29,6 +29,7 @@ from frigate.data_processing.common.face.incidents import IncidentStore
 from frigate.data_processing.common.face.model import FaceRecognizer
 from frigate.data_processing.common.face.ntfy import send_ntfy
 from frigate.data_processing.common.face.unauthorized import (
+    REASON_SPOOF,
     REASON_UNKNOWN,
     AlertAction,
     IncidentLinker,
@@ -103,7 +104,9 @@ class UnauthorizedMonitor:
         score: float,
         face_frame: np.ndarray,
         now: float,
+        spoof: bool = False,
     ) -> None:
+        """``spoof``: the liveness check judged this person's face to be a photo or screen."""
         settings = self.settings
         if not settings.enabled:
             return
@@ -112,6 +115,8 @@ class UnauthorizedMonitor:
             score >= self.config.face_recognition.recognition_threshold
         )
         access_reason = self.access.status(name, now) if confident else None
+        if confident and spoof and access_reason is None:
+            access_reason = REASON_SPOOF
 
         decision = self.tracker.record_face(
             object_id,

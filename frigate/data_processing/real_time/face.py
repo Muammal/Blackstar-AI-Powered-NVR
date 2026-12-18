@@ -19,8 +19,14 @@ from frigate.comms.event_metadata_updater import (
 )
 from frigate.comms.inter_process import InterProcessRequestor
 from frigate.config import FrigateConfig
+from frigate.config.classification import LivenessModeEnum
 from frigate.const import FACE_DIR, MODEL_CACHE_DIR
 from frigate.data_processing.common.face.catalog import licence_summary
+from frigate.data_processing.common.face.liveness import (
+    LivenessModel,
+    LivenessTracker,
+    Verdict,
+)
 from frigate.data_processing.common.face.model import (
     FaceRecognizer,
     create_face_recognizer,
@@ -96,6 +102,10 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         self.recognizer = create_face_recognizer(self.config)
 
         self.recognizer.build()
+
+        # Black Star: liveness check (photo / screen attacks), loaded on first use
+        self.liveness_model: LivenessModel | None = None
+        self.liveness = LivenessTracker(threshold=0.5, min_frames=3)
 
         # Black Star: unauthorized-person alerts, tracking photos and incidents
         self.unauthorized = UnauthorizedMonitor(
@@ -220,7 +230,12 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             # if we are at max attempts after rec and we have a rec
             # (the Black Star unauthorized label is not a recognition, so
             # keep trying to identify those people up to MAX_FACE_ATTEMPTS)
-            if obj_data.get("sub_label") and not self.unauthorized.keep_identifying(id):
+            # (nor while a liveness verdict is still open)
+            if (
+                obj_data.get("sub_label")
+                and not self.unauthorized.keep_identifying(id)
+                and not self.__liveness_pending(id)
+            ):
                 logger.debug(
                     "Not processing due to hitting max attempts after true recognition."
                 )
@@ -255,6 +270,13 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 max(0, face_box[1]) : min(frame.shape[0], face_box[3]),
                 max(0, face_box[0]) : min(frame.shape[1], face_box[2]),
             ]
+            full_bgr = bgr
+            abs_face_box = (
+                left + face_box[0],
+                top + face_box[1],
+                left + face_box[2],
+                top + face_box[3],
+            )
 
             # check that face is correct size
             if area(face_box) < self.config.cameras[camera].face_recognition.min_area:
@@ -293,9 +315,10 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 logger.debug(f"Invalid face box {face}")
                 return
 
-            face_frame = cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_I420)
+            full_bgr = cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_I420)
+            abs_face_box = tuple(face_box)
 
-            face_frame = face_frame[
+            face_frame = full_bgr[
                 max(0, face_box[1]) : min(frame.shape[0], face_box[3]),
                 max(0, face_box[0]) : min(frame.shape[1], face_box[2]),
             ]
@@ -324,6 +347,17 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             face_frame, id, datetime.datetime.now().timestamp(), sub_label, score
         )
 
+        # Black Star: liveness, only for faces that match someone
+        liveness_verdict = self.__check_liveness(id, sub_label, full_bgr, abs_face_box)
+        liveness_mode = self.face_config.liveness.mode
+        spoof = liveness_verdict == Verdict.spoof and liveness_mode in (
+            LivenessModeEnum.warn,
+            LivenessModeEnum.block,
+        )
+        name_cleared = not spoof and (
+            liveness_mode != LivenessModeEnum.block or liveness_verdict == Verdict.live
+        )
+
         if id not in self.person_face_history:
             self.person_face_history[id] = []
 
@@ -349,19 +383,24 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                     "id": id,
                     "camera": camera,
                     "timestamp": start,
+                    "liveness": self.liveness.mean(id),
                 }
             ),
         )
 
-        if weighted_score >= self.face_config.recognition_threshold and (
-            self.unauthorized.name_authorized(weighted_sub_label, start)
+        if (
+            weighted_score >= self.face_config.recognition_threshold
+            and name_cleared
+            and self.unauthorized.name_authorized(weighted_sub_label, start)
         ):
             self.sub_label_publisher.publish(
                 (id, weighted_sub_label, weighted_score),
                 EventMetadataTypeEnum.sub_label.value,
             )
 
-        self.unauthorized.on_face(id, camera, sub_label, score, face_frame, start)
+        self.unauthorized.on_face(
+            id, camera, sub_label, score, face_frame, start, spoof=spoof
+        )
 
         self.__update_metrics(datetime.datetime.now().timestamp() - start)
 
@@ -497,8 +536,48 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
 
         return None
 
+    def __liveness_pending(self, object_id: str) -> bool:
+        return (
+            self.face_config.liveness.mode
+            in (
+                LivenessModeEnum.warn,
+                LivenessModeEnum.block,
+            )
+            and self.liveness.verdict(object_id) == Verdict.undecided
+        )
+
+    def __check_liveness(
+        self,
+        object_id: str,
+        sub_label: str,
+        bgr_frame: np.ndarray,
+        face_box: tuple[int, ...],
+    ) -> Verdict:
+        """Score this capture and return the verdict for the tracked person so far."""
+        settings = self.face_config.liveness
+        if settings.mode == LivenessModeEnum.off or sub_label == "unknown":
+            return self.liveness.verdict(object_id)
+
+        self.liveness.threshold = settings.threshold
+        self.liveness.min_frames = settings.min_frames
+        try:
+            if self.liveness_model is None:
+                self.liveness_model = LivenessModel()
+            score = self.liveness_model.score(bgr_frame, face_box)  # type: ignore[arg-type]
+        except Exception as e:  # never let liveness break recognition
+            logger.warning(f"Liveness check failed: {e}")
+            return Verdict.undecided
+
+        verdict = self.liveness.add(object_id, score)
+        (logger.info if settings.mode == LivenessModeEnum.monitor else logger.debug)(
+            f"Liveness for {object_id} ({sub_label}): {score:.2f}, "
+            f"mean {self.liveness.mean(object_id):.2f}, {verdict.value}"
+        )
+        return verdict
+
     def expire_object(self, object_id: str, camera: str) -> None:
         self.unauthorized.forget(object_id)
+        self.liveness.forget(object_id)
 
         if object_id in self.person_face_history:
             self.person_face_history.pop(object_id)

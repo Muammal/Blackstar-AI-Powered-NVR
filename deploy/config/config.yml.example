@@ -44,6 +44,13 @@ face_recognition:
     ntfy_token: "{FRIGATE_NTFY_TOKEN}"
     ntfy_priority: 5
     public_url: "{FRIGATE_PUBLIC_URL}"
+  # Liveness: flags photos and phone/tablet screens held up to a camera to pass as an enrolled
+  # person. Start with "monitor" during the pilot (scores in the log, no alerts), then "warn".
+  # See README "Liveness check".
+  liveness:
+    mode: monitor # off | monitor | warn | block
+    threshold: 0.5
+    min_frames: 3
 
 # Optional: local vision language models (descriptions, alert summaries, Chat page).
 # Run ../setup-vlm.sh first (it downloads the models and prints this block), then uncomment.

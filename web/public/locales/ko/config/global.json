@@ -5,7 +5,7 @@
     },
     "safe_mode": {
         "label": "안전 모드",
-        "description": "활성화하면 문제 해결을 위해 기능을 축소한 안전 모드로 Frigate를 시작합니다."
+        "description": "활성화하면 문제 해결을 위해 기능을 축소한 안전 모드로 Black Star를 시작합니다."
     },
     "environment_vars": {
         "label": "환경 변수",
@@ -109,7 +109,7 @@
     },
     "database": {
         "label": "데이터베이스",
-        "description": "추적 객체 및 녹화 메타데이터를 저장하는 Frigate의 SQLite 데이터베이스 설정입니다.",
+        "description": "추적 객체 및 녹화 메타데이터를 저장하는 Black Star의 SQLite 데이터베이스 설정입니다.",
         "path": {
             "label": "데이터베이스 경로",
             "description": "Black Star SQLite 데이터베이스 파일이 저장될 파일 시스템 경로입니다."
@@ -136,7 +136,7 @@
         },
         "topic_prefix": {
             "label": "토픽 접두사",
-            "description": "Frigate의 모든 토픽에 사용할 기본 접두사입니다. 다중 인스턴스 실행 시 고유해야 합니다."
+            "description": "Black Star의 모든 토픽에 사용할 기본 접두사입니다. 다중 인스턴스 실행 시 고유해야 합니다."
         },
         "client_id": {
             "label": "클라이언트 ID",
@@ -211,11 +211,11 @@
             "description": "내부 및 외부 리스닝 포트 설정입니다. 고급 사용자용 기능이며, 일반적인 환경에서는 Docker Compose의 포트 설정을 변경하는 것을 권장합니다.",
             "internal": {
                 "label": "내부 포트",
-                "description": "Frigate의 내부 리스닝 포트입니다 (기본값: 5000)."
+                "description": "Black Star의 내부 리스닝 포트입니다 (기본값: 5000)."
             },
             "external": {
                 "label": "외부 포트",
-                "description": "Frigate의 외부 리스닝 포트입니다 (기본값: 8971)."
+                "description": "Black Star의 외부 리스닝 포트입니다 (기본값: 8971)."
             }
         }
     },
@@ -1100,7 +1100,7 @@
             },
             "calibrate_on_startup": {
                 "label": "시작 시 모터 캘리브레이션",
-                "description": "추적 정확도를 향상하기 위해 부팅 시 PTZ 모터 속도를 측정합니다. 보정 완료 후 Frigate가 movement_weights 값을 자동으로 업데이트합니다."
+                "description": "추적 정확도를 향상하기 위해 부팅 시 PTZ 모터 속도를 측정합니다. 보정 완료 후 Black Star가 movement_weights 값을 자동으로 업데이트합니다."
             },
             "zooming": {
                 "label": "줌 모드",
@@ -1150,10 +1150,10 @@
     },
     "proxy": {
         "label": "프록시",
-        "description": "인증된 사용자 헤더를 전달하는 역방향 프록시(Reverse Proxy) 뒤에 Frigate를 연동하기 위한 설정입니다.",
+        "description": "인증된 사용자 헤더를 전달하는 역방향 프록시(Reverse Proxy) 뒤에 Black Star를 연동하기 위한 설정입니다.",
         "header_map": {
             "label": "헤더 매핑",
-            "description": "프록시 기반 인증을 위해 수신된 프록시 헤더를 Frigate의 사용자 및 역할 필드에 매핑합니다.",
+            "description": "프록시 기반 인증을 위해 수신된 프록시 헤더를 Black Star의 사용자 및 역할 필드에 매핑합니다.",
             "user": {
                 "label": "사용자 헤더",
                 "description": "업스트림 프록시가 제공하는 인증된 사용자 이름이 포함된 헤더입니다."

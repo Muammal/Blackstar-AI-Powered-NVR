@@ -1,7 +1,7 @@
 {
     "safe_mode": {
         "label": "セーフモード",
-        "description": "有効にすると、トラブルシューティングのため機能を制限したセーフモードでFrigateを起動します。"
+        "description": "有効にすると、トラブルシューティングのため機能を制限したセーフモードでBlack Starを起動します。"
     },
     "environment_vars": {
         "label": "環境変数",
@@ -185,10 +185,10 @@
     },
     "database": {
         "label": "データベース",
-        "description": "Frigateが追跡対象や録画メタデータを保存するために使用するSQLiteデータベースの設定。",
+        "description": "Black Starが追跡対象や録画メタデータを保存するために使用するSQLiteデータベースの設定。",
         "path": {
             "label": "データベースパス",
-            "description": "FrigateのSQLiteデータベースファイルが保存されるファイルシステムパス。"
+            "description": "Black StarのSQLiteデータベースファイルが保存されるファイルシステムパス。"
         }
     },
     "detect": {

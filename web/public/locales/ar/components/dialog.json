@@ -1,9 +1,9 @@
 {
   "restart": {
-    "title": "هل أنت متأكد أنك تريد إعادة تشغيل فرايجيت؟",
+    "title": "هل أنت متأكد أنك تريد إعادة تشغيل Black Star؟",
     "button": "إعادة التشغيل",
     "restarting": {
-      "title": "يتم إعادة تشغيل فرايجيت",
+      "title": "يتم إعادة تشغيل Black Star",
       "content": "العد التنازلي",
       "button": "فرض إعادة التحميل الآن"
     },
@@ -24,6 +24,9 @@
           "ask_a": "هل هذا الكائن هو <code>{{label}}</code>؟",
           "ask_an": "هل هذا الكائن هو <code>{{label}}</code>؟",
           "ask_full": "هل هذا الكائن هو <code>{{untranslatedLabel}}</code> ({{translatedLabel}})?"
+        },
+        "toast": {
+          "error": "تعذّر الإرسال إلى Frigate+. تحقّق من اتصال الشبكة وحاول مجددًا."
         }
       }
     },
@@ -33,7 +36,193 @@
   },
   "export": {
     "time": {
-      "fromTimeline": "اختر من التسلسل الزمني"
+      "fromTimeline": "اختر من التسلسل الزمني",
+      "lastHour_zero": "آخر ساعة",
+      "lastHour_one": "آخر ساعة",
+      "lastHour_two": "آخر ساعتين",
+      "lastHour_few": "آخر {{count}} ساعات",
+      "lastHour_many": "آخر {{count}} ساعة",
+      "lastHour_other": "آخر {{count}} ساعة",
+      "custom": "مخصص",
+      "start": {
+        "title": "وقت البدء",
+        "label": "اختر وقت البدء"
+      },
+      "end": {
+        "title": "وقت الانتهاء",
+        "label": "اختر وقت الانتهاء"
+      }
+    },
+    "name": {
+      "placeholder": "سمِّ التصدير"
+    },
+    "case": {
+      "newCaseOption": "إنشاء قضية جديدة",
+      "newCaseNamePlaceholder": "اسم القضية الجديدة",
+      "newCaseDescriptionPlaceholder": "وصف القضية",
+      "label": "القضية",
+      "nonAdminHelp": "ستُنشأ قضية جديدة لهذه التصديرات.",
+      "placeholder": "اختر قضية"
+    },
+    "select": "تحديد",
+    "export": "تصدير",
+    "queueing": "جارٍ إضافة التصدير إلى قائمة الانتظار...",
+    "selectOrExport": "تحديد أو تصدير",
+    "tabs": {
+      "export": "كاميرا واحدة",
+      "multiCamera": "عدة كاميرات"
+    },
+    "multiCamera": {
+      "timeRange": "النطاق الزمني",
+      "selectFromTimeline": "تحديد من الخط الزمني",
+      "cameraSelection": "الكاميرات",
+      "cameraSelectionHelp": "الكاميرات التي فيها عناصر متتبَّعة في هذا النطاق الزمني محدّدة مسبقًا",
+      "searchOrSelectGroup": "ابحث أو اختر مجموعة كاميرات...",
+      "selectAll": "تحديد كل الكاميرات",
+      "clearSelection": "مسح التحديد",
+      "selectWithActivity": "الكاميرات التي فيها عناصر متتبَّعة",
+      "selectGroup": "اختر مجموعة",
+      "noMatchingCameras": "لا توجد كاميرات تطابق بحثك",
+      "selectedCount": "تم تحديد {{selected}} من {{total}}",
+      "checkingActivity": "جارٍ التحقق من نشاط الكاميرات...",
+      "noCameras": "لا توجد كاميرات متاحة",
+      "detectionCount_zero": "لا توجد عناصر متتبَّعة",
+      "detectionCount_one": "عنصر متتبَّع واحد",
+      "detectionCount_two": "عنصران متتبَّعان",
+      "detectionCount_few": "{{count}} عناصر متتبَّعة",
+      "detectionCount_many": "{{count}} عنصرًا متتبَّعًا",
+      "detectionCount_other": "{{count}} عنصر متتبَّع",
+      "nameLabel": "اسم التصدير",
+      "namePlaceholder": "اسم أساسي اختياري لهذه التصديرات",
+      "queueingButton": "جارٍ إضافة التصديرات إلى قائمة الانتظار...",
+      "exportButton_zero": "تصدير",
+      "exportButton_one": "تصدير كاميرا واحدة",
+      "exportButton_two": "تصدير كاميرتين",
+      "exportButton_few": "تصدير {{count}} كاميرات",
+      "exportButton_many": "تصدير {{count}} كاميرا",
+      "exportButton_other": "تصدير {{count}} كاميرا"
+    },
+    "multi": {
+      "title_zero": "تصدير المراجعات",
+      "title_one": "تصدير مراجعة واحدة",
+      "title_two": "تصدير مراجعتين",
+      "title_few": "تصدير {{count}} مراجعات",
+      "title_many": "تصدير {{count}} مراجعة",
+      "title_other": "تصدير {{count}} مراجعة",
+      "description": "صدّر كل مراجعة محدّدة. ستُجمع كل التصديرات تحت قضية واحدة.",
+      "descriptionNoCase": "صدّر كل مراجعة محدّدة.",
+      "caseNamePlaceholder": "تصدير مراجعات - {{date}}",
+      "exportButton_zero": "تصدير المراجعات",
+      "exportButton_one": "تصدير مراجعة واحدة",
+      "exportButton_two": "تصدير مراجعتين",
+      "exportButton_few": "تصدير {{count}} مراجعات",
+      "exportButton_many": "تصدير {{count}} مراجعة",
+      "exportButton_other": "تصدير {{count}} مراجعة",
+      "exportingButton": "جارٍ التصدير...",
+      "toast": {
+        "started_zero": "لم يبدأ أي تصدير.",
+        "started_one": "بدأ تصدير واحد.",
+        "started_two": "بدأ تصديران.",
+        "started_few": "بدأت {{count}} تصديرات.",
+        "started_many": "بدأ {{count}} تصديرًا.",
+        "started_other": "بدأ {{count}} تصدير.",
+        "partial": "بدأ {{successful}} من {{total}} تصديرات. فشل: {{failedItems}}",
+        "failed": "تعذّر بدء {{total}} تصديرات. فشل: {{failedItems}}"
+      }
+    },
+    "toast": {
+      "success": "بدأ التصدير. اعرض الملف في صفحة التصدير.",
+      "queued": "أُضيف التصدير إلى قائمة الانتظار. تابع التقدّم في صفحة التصدير.",
+      "view": "عرض",
+      "batchSuccess_zero": "لم يبدأ أي تصدير.",
+      "batchSuccess_one": "بدأ تصدير واحد. جارٍ فتح القضية.",
+      "batchSuccess_two": "بدأ تصديران. جارٍ فتح القضية.",
+      "batchSuccess_few": "بدأت {{count}} تصديرات. جارٍ فتح القضية.",
+      "batchSuccess_many": "بدأ {{count}} تصديرًا. جارٍ فتح القضية.",
+      "batchSuccess_other": "بدأ {{count}} تصدير. جارٍ فتح القضية.",
+      "batchPartial": "بدأ {{successful}} من {{total}} تصديرات. الكاميرات التي فشلت: {{failedCameras}}",
+      "batchFailed": "تعذّر بدء {{total}} تصديرات. الكاميرات التي فشلت: {{failedCameras}}",
+      "batchQueuedSuccess_zero": "لم يُضف أي تصدير.",
+      "batchQueuedSuccess_one": "أُضيف تصدير واحد إلى قائمة الانتظار.",
+      "batchQueuedSuccess_two": "أُضيف تصديران إلى قائمة الانتظار.",
+      "batchQueuedSuccess_few": "أُضيفت {{count}} تصديرات إلى قائمة الانتظار.",
+      "batchQueuedSuccess_many": "أُضيف {{count}} تصديرًا إلى قائمة الانتظار.",
+      "batchQueuedSuccess_other": "أُضيف {{count}} تصدير إلى قائمة الانتظار.",
+      "batchQueuedPartial": "أُضيف {{successful}} من {{total}} تصديرات إلى قائمة الانتظار. الكاميرات التي فشلت: {{failedCameras}}",
+      "batchQueueFailed": "تعذّرت إضافة {{total}} تصديرات إلى قائمة الانتظار. الكاميرات التي فشلت: {{failedCameras}}",
+      "error": {
+        "failed": "تعذّرت إضافة التصدير إلى قائمة الانتظار: {{error}}",
+        "endTimeMustAfterStartTime": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
+        "noValidTimeSelected": "لم يتم اختيار نطاق زمني صالح"
+      }
+    },
+    "fromTimeline": {
+      "saveExport": "حفظ التصدير",
+      "queueingExport": "جارٍ إضافة التصدير إلى قائمة الانتظار...",
+      "previewExport": "معاينة التصدير",
+      "useThisRange": "استخدام هذا النطاق"
     }
+  },
+  "streaming": {
+    "label": "البث",
+    "restreaming": {
+      "disabled": "إعادة البث غير مفعّلة لهذه الكاميرا.",
+      "desc": {
+        "title": "اضبط go2rtc للحصول على خيارات إضافية للبث المباشر والصوت لهذه الكاميرا."
+      }
+    },
+    "showStats": {
+      "label": "إظهار إحصاءات البث",
+      "desc": "فعّل هذا الخيار لعرض إحصاءات البث فوق صورة الكاميرا."
+    },
+    "debugView": "عرض التصحيح"
+  },
+  "search": {
+    "saveSearch": {
+      "label": "حفظ البحث",
+      "desc": "أدخل اسمًا لهذا البحث المحفوظ.",
+      "placeholder": "أدخل اسمًا للبحث",
+      "overwrite": "{{searchName}} موجود مسبقًا. الحفظ سيستبدل القيمة الحالية.",
+      "success": "تم حفظ البحث ({{searchName}}).",
+      "button": {
+        "save": {
+          "label": "حفظ هذا البحث"
+        }
+      }
+    }
+  },
+  "recording": {
+    "shareTimestamp": {
+      "label": "مشاركة الوقت",
+      "title": "مشاركة الوقت",
+      "description": "شارك رابطًا بوقت موضع المشغّل الحالي أو اختر وقتًا مخصصًا. هذا ليس رابطًا عامًا؛ لا يفتحه إلا من لديه صلاحية على Black Star وعلى هذه الكاميرا.",
+      "custom": "وقت مخصص",
+      "button": "مشاركة رابط الوقت",
+      "shareTitle": "وقت مراجعة في Black Star: {{camera}}"
+    },
+    "confirmDelete": {
+      "title": "تأكيد الحذف",
+      "desc": {
+        "selected": "هل تريد حذف كل الفيديو المسجّل المرتبط بعنصر المراجعة هذا؟<br /><br />اضغط مع الاستمرار على مفتاح <em>Shift</em> لتجاوز هذه النافذة مستقبلًا."
+      },
+      "toast": {
+        "success": "تم حذف الفيديو المرتبط بعناصر المراجعة المحدّدة.",
+        "error": "تعذّر الحذف: {{error}}"
+      }
+    },
+    "button": {
+      "export": "تصدير",
+      "markAsReviewed": "وضع علامة كمُراجَع",
+      "markAsUnreviewed": "وضع علامة كغير مُراجَع",
+      "deleteNow": "احذف الآن"
+    }
+  },
+  "imagePicker": {
+    "selectImage": "اختر صورة مصغّرة لعنصر متتبَّع",
+    "unknownLabel": "صورة مشغّل محفوظة",
+    "search": {
+      "placeholder": "ابحث بالتسمية أو التسمية الفرعية..."
+    },
+    "noImages": "لا توجد صور مصغّرة لهذه الكاميرا"
   }
 }
