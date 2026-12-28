@@ -64,6 +64,7 @@ EOF
   *) echo "unknown option: $1" >&2; exit 2 ;;
 esac
 
+umask 077 # backups and the key are readable by root only
 [ -f .env ] || { echo "No .env here; run this in the site folder (/opt/blackstar)." >&2; exit 1; }
 BACKUP_DIR="$(env_value BACKUP_DIR)"; BACKUP_DIR="${BACKUP_DIR:-./backups}"
 BACKUP_KEEP="$(env_value BACKUP_KEEP)"; BACKUP_KEEP="${BACKUP_KEEP:-14}"
@@ -71,7 +72,6 @@ KEY_FILE="$(env_value BACKUP_KEY_FILE)"; KEY_FILE="${KEY_FILE:-./backup.key}"
 STORAGE="$(env_value BLACKSTAR_STORAGE)"; STORAGE="${STORAGE:-./storage}"
 
 if [ ! -s "$KEY_FILE" ]; then
-  umask 077
   openssl rand -base64 48 > "$KEY_FILE"
   echo "Created the backup key ${KEY_FILE}."
   echo "IMPORTANT: copy this file somewhere safe away from the server. Without it no backup can be restored."

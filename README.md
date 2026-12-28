@@ -635,7 +635,7 @@ topic when something has been wrong for 3 minutes, and again when it is resolved
 
 Every morning at 08:00 it also sends a short daily report ("Daily check: all OK", or what needs
 attention, with cameras online, disk use and the last backup). Set `BLACKSTAR_SITE_NAME`
-(prefixes every title), `BLACKSTAR_WATCHDOG_DAILY_REPORT` (`HH:MM`, empty = off) and
+(prefixes every title), `BLACKSTAR_WATCHDOG_DAILY_REPORT` (`HH:MM`, or `off`) and
 `BLACKSTAR_WATCHDOG_DISK_WARN` in `.env`. It uses the same `FRIGATE_NTFY_TOKEN` as the NVR and
 reads `config/` and the storage folder read-only. Logs: `docker compose logs -f watchdog`.
 
@@ -661,6 +661,9 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
   (default 14 backups) and `BACKUP_KEY_FILE`.
 - A restore stops the containers, moves the current files aside as `*.before-restore-<time>`
   (nothing is deleted), unpacks the backup and starts everything again.
+- On a replacement server: build or load the same version, copy `deploy/` to the site folder,
+  mount the recordings disk at the same path as before, add `backup.key` and the backup file,
+  then run `sudo ./restore.sh <file>`. It brings `.env` back too, so don't create one.
 - Test a restore with `--check` after installation and every few months.
 
 ---

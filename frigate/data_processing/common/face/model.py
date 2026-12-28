@@ -2,7 +2,9 @@ import logging
 import os
 import queue
 import threading
+import time
 from abc import ABC, abstractmethod
+from typing import Any
 
 import cv2
 import numpy as np
@@ -22,6 +24,9 @@ from frigate.embeddings.onnx.face_embedding import (
 from frigate.log import redirect_output_to_logger
 
 logger = logging.getLogger(__name__)
+
+BUILD_RETRY_SECONDS = 30
+BUILD_SLOW_SECONDS = 60
 
 
 class FaceRecognizer(ABC):
@@ -65,6 +70,90 @@ class FaceRecognizer(ABC):
         """Black Star: confidence (0-1) that two embeddings are the same person."""
         cosine = float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
         return float(similarity_to_confidence(cosine, median=self.similarity_median))
+
+    # Black Star: the Face Library is embedded on a background thread. If that
+    # fails (GPU out of memory, damaged photo) recognition must not stay off
+    # until the next restart, so a failed build is logged and tried again.
+    build_retry_after: float = 0.0
+    build_started: float = 0.0
+    build_slow_logged: bool = False
+
+    def start_build(self, embedder: Any) -> None:
+        """Embed every enrolled photo in the background."""
+        if time.monotonic() < self.build_retry_after:
+            return
+
+        # the thread keeps its own reference to the queue it reports to
+        result: queue.Queue = queue.Queue()
+        self.model_builder_queue: queue.Queue | None = result
+        self.build_started = time.monotonic()
+        self.build_slow_logged = False
+
+        def build_model() -> None:
+            try:
+                result.put(self.embed_library(embedder))
+            except Exception as e:
+                result.put(e)
+
+        threading.Thread(target=build_model, daemon=True).start()
+
+    def embed_library(self, embedder: Any) -> dict[str, list[np.ndarray]]:
+        embeddings: dict[str, list[np.ndarray]] = {}
+
+        for name in os.listdir(FACE_DIR):
+            face_folder = os.path.join(FACE_DIR, name)
+
+            if name == "train" or not os.path.isdir(face_folder):
+                continue
+
+            embeddings[name] = []
+            for image in os.listdir(face_folder):
+                img = cv2.imread(os.path.join(face_folder, image))
+
+                if img is None:
+                    continue  # type: ignore[unreachable]
+
+                try:
+                    img = self.align_face(img, img.shape[1], img.shape[0])
+                except Exception as e:  # one bad photo must not stop the rest
+                    logger.warning(f"Skipping enrolled photo {name}/{image}: {e}")
+                    continue
+
+                embeddings[name].append(embedder([img])[0].squeeze())
+
+        return embeddings
+
+    def finish_build(self) -> dict[str, list[np.ndarray]] | None:
+        """The embeddings once the background build is done, else None."""
+        if self.model_builder_queue is None:
+            return None
+
+        try:
+            result = self.model_builder_queue.get(timeout=0.1)
+        except queue.Empty:
+            if (
+                not self.build_slow_logged
+                and time.monotonic() - self.build_started > BUILD_SLOW_SECONDS
+            ):
+                self.build_slow_logged = True
+                logger.warning(
+                    "Loading the Face Library is taking over "
+                    f"{BUILD_SLOW_SECONDS} s; nobody is recognized until it is done. "
+                    "Check the free GPU memory (nvidia-smi)."
+                )
+            return None
+
+        self.model_builder_queue = None
+
+        if isinstance(result, Exception):
+            self.build_retry_after = time.monotonic() + BUILD_RETRY_SECONDS
+            logger.error(
+                "The Face Library could not be loaded, so nobody is recognized. "
+                f"Trying again in {BUILD_RETRY_SECONDS} s: {result}"
+            )
+            return None
+
+        return result  # type: ignore[no-any-return]
 
     @redirect_output_to_logger(logger, logging.DEBUG)  # type: ignore[misc]
     def init_landmark_detector(self) -> None:
@@ -257,57 +346,18 @@ class FaceNetRecognizer(FaceRecognizer):
         self.mean_embs = {}
 
     def run_build_task(self) -> None:
-        self.model_builder_queue = queue.Queue()
-
-        def build_model() -> None:
-            face_embeddings_map: dict[str, list[np.ndarray]] = {}
-            idx = 0
-
-            dir = FACE_DIR
-            for name in os.listdir(dir):
-                if name == "train":
-                    continue
-
-                face_folder = os.path.join(dir, name)
-
-                if not os.path.isdir(face_folder):
-                    continue
-
-                face_embeddings_map[name] = []
-                for image in os.listdir(face_folder):
-                    img = cv2.imread(os.path.join(face_folder, image))
-
-                    if img is None:
-                        continue  # type: ignore[unreachable]
-
-                    img = self.align_face(img, img.shape[1], img.shape[0])
-                    emb = self.face_embedder([img])[0].squeeze()
-                    face_embeddings_map[name].append(emb)
-
-                idx += 1
-
-            assert self.model_builder_queue is not None
-            self.model_builder_queue.put(face_embeddings_map)
-
-        thread = threading.Thread(target=build_model, daemon=True)
-        thread.start()
+        self.start_build(self.face_embedder)
 
     def build(self) -> None:
         if not self.landmark_detector:
             self.init_landmark_detector()
             return None
 
-        if self.model_builder_queue is not None:
-            try:
-                face_embeddings_map: dict[str, list[np.ndarray]] = (
-                    self.model_builder_queue.get(timeout=0.1)
-                )
-                self.model_builder_queue = None
-            except queue.Empty:
-                return
-        else:
+        if self.model_builder_queue is None:
             self.run_build_task()
             return
+
+        face_embeddings_map = self.finish_build()
 
         if not face_embeddings_map:
             return
@@ -382,61 +432,21 @@ class OnnxFaceRecognizer(FaceRecognizer):
         self.mean_embs = {}
 
     def run_build_task(self) -> None:
-        self.model_builder_queue = queue.Queue()
-
-        def build_model() -> None:
-            face_embeddings_map: dict[str, list[np.ndarray]] = {}
-            idx = 0
-
-            dir = FACE_DIR
-            for name in os.listdir(dir):
-                if name == "train":
-                    continue
-
-                face_folder = os.path.join(dir, name)
-
-                if not os.path.isdir(face_folder):
-                    continue
-
-                face_embeddings_map[name] = []
-                for image in os.listdir(face_folder):
-                    img = cv2.imread(os.path.join(face_folder, image))
-
-                    if img is None:
-                        continue  # type: ignore[unreachable]
-
-                    img = self.align_face(img, img.shape[1], img.shape[0])
-                    assert self.face_embedder is not None
-                    emb = self.face_embedder([img])[0].squeeze()  # type: ignore[arg-type]
-                    face_embeddings_map[name].append(emb)
-
-                idx += 1
-
-            assert self.model_builder_queue is not None
-            self.model_builder_queue.put(face_embeddings_map)
-
         if self.face_embedder is None:
             return
 
-        thread = threading.Thread(target=build_model, daemon=True)
-        thread.start()
+        self.start_build(self.face_embedder)
 
     def build(self) -> None:
         if not self.landmark_detector:
             self.init_landmark_detector()
             return None
 
-        if self.model_builder_queue is not None:
-            try:
-                face_embeddings_map: dict[str, list[np.ndarray]] = (
-                    self.model_builder_queue.get(timeout=0.1)
-                )
-                self.model_builder_queue = None
-            except queue.Empty:
-                return
-        else:
+        if self.model_builder_queue is None:
             self.run_build_task()
             return
+
+        face_embeddings_map = self.finish_build()
 
         if not face_embeddings_map:
             return

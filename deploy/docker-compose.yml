@@ -52,6 +52,8 @@ services:
     restart: unless-stopped
     entrypoint: ["python3", "-u", "-m", "frigate.blackstar_watchdog"]
     working_dir: /opt/frigate
+    healthcheck:
+      disable: true # the image's check is for the NVR's web server, which does not run here
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./config:/config:ro

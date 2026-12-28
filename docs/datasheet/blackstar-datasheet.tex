@@ -88,6 +88,7 @@ Video, faces and alerts are processed and stored on a server at the customer's s
 {\small\color{muted}Prepared for: \preparedfor\\ Contact: \contact}
 
 \newpage
+\setcounter{tocdepth}{1}
 \tableofcontents
 \vspace{8pt}
 
@@ -109,8 +110,12 @@ Incidents & Sightings of one unknown person across cameras grouped into one inci
 Live view & WebRTC / MSE in the browser, RTSP restream for other systems \\
 Users & Admin and viewer roles, per-camera access, HTTPS, login rate limiting \\
 AI assistant (optional) & Local vision language models (Qwen3-VL, Mistral Small, Gemma 3): event descriptions, alert summaries and a chat page; runs on the server \\
+Health alerts & Phone alert when a camera goes offline, 24/7 recording stops, a disk fills up, the GPU drops out or the NVR stops answering; daily status report \\
+Backup & Nightly encrypted backup (AES-256) of settings, database, Face Library and incidents, with a check and restore script; recordings are not included \\
+Liveness check (optional) & Flags printed photos and phone screens held up to a camera; off by default, to be validated on site before use \\
+Languages & English and Arabic for the guards' screens; most administrator settings are in English \\
 Integration & HTTP API, MQTT, webhook, RTSP restream \\
-Data retention & Incidents and face photos deleted automatically after 14 days (configurable) \\
+Data retention & Incidents, with their face crops and tracking photos, deleted automatically after 14 days (configurable); enrolled people stay until removed \\
 Documentation & Built into the web app, available offline \\
 \bottomrule
 \end{tabularx}
@@ -244,15 +249,31 @@ re-encoding, so recording costs almost no processing power. A smaller sub-stream
 \item \textbf{Phone alerts}: run \cmd{./setup-ntfy.sh} to create the guards' account. Guards install
       the ntfy app, add the server address, log in and subscribe to \cmd{security-alerts}.
 \item \textbf{Check}: walk past an entrance camera as an enrolled person (green name) and as an
-      unknown person (red label, incident and phone alert).
+      unknown person (red label, incident and phone alert). Unplug a camera: a phone alert
+      follows after about 3 minutes.
+\item \textbf{Backups}: set \cmd{BACKUP\_DIR} in \cmd{.env} to a NAS or second disk, run
+      \cmd{sudo ./backup.sh}, then \cmd{sudo ./backup.sh -{}-install-timer} for a backup every
+      night. Copy \cmd{backup.key} to a safe place away from the server: without it no backup
+      can be restored.
+\item \textbf{Liveness} (optional): leave \cmd{face\_recognition.liveness.mode} on \cmd{monitor},
+      compare the scores of real people, a printed photo and a phone screen, then set the
+      threshold and switch to \cmd{warn}.
 \end{enumerate}
 
 \shot{face-model.jpg}{Settings: each face model shows its licence before it is saved.}
 
 \subsection{Operation}
 \begin{itemize}
-\item \textbf{Updates}: load the new image, then \cmd{docker compose up -d}.
-\item \textbf{Backup}: the \cmd{config/} folder (settings, database, Face Library, access periods).
+\item \textbf{Updates}: make a backup, build or load the new image, set \cmd{BLACKSTAR\_VERSION}
+      in \cmd{.env}, then \cmd{docker compose up -d}.
+\item \textbf{Backup}: \cmd{sudo ./backup.sh} saves \cmd{config/} (settings, database, access
+      periods), \cmd{.env}, the guards' accounts, the Face Library and incidents in one encrypted
+      file. Copying \cmd{config/} alone is not enough: the Face Library is in the storage folder.
+\item \textbf{Restore}: \cmd{./restore.sh -{}-check <file>} tests a backup and changes nothing;
+      \cmd{sudo ./restore.sh <file>} restores it, also on a
+      replacement server. Test one after installation and every few months.
+\item \textbf{Health alerts}: sent to the guards' phones by the watchdog. It runs on the same
+      server, so it cannot report that the whole server has lost power or network.
 \item \textbf{Logs}: \cmd{docker logs blackstar-nvr}, or the Logs page in the web app.
 \item \textbf{Help}: the Documentation page in the web app covers every option, offline.
 \end{itemize}

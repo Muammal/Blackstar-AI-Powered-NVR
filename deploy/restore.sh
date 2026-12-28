@@ -8,15 +8,20 @@
 # Face Library and incidents aside (*.before-restore-<time>, nothing is deleted), unpacks
 # the backup and starts everything again. Needs the backup.key the backup was made with
 # (BACKUP_KEY_FILE in .env, default ./backup.key).
+#
+# On a replacement server: build or load the image, copy deploy/ to the site folder, add
+# backup.key and the backup file, and run this. No .env is needed: it is in the backup, and
+# so is the storage path, so mount the recordings disk at the same place first.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-env_value() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -1; }
+# env_value NAME [FILE]: empty when the file or the name does not exist
+env_value() { [ -f "${2:-.env}" ] || return 0; sed -n "s/^$1=//p" "${2:-.env}" | tail -1; }
 
 CHECK=0
 if [ "${1:-}" = "--check" ]; then CHECK=1; shift; fi
 FILE="${1:-}"
-[ -n "$FILE" ] && [ -f "$FILE" ] || { sed -n '2,11p' "$0"; exit 2; }
+[ -n "$FILE" ] && [ -f "$FILE" ] || { sed -n '2,15p' "$0"; exit 2; }
 
 KEY_FILE="$(env_value BACKUP_KEY_FILE)"; KEY_FILE="${KEY_FILE:-./backup.key}"
 [ -s "$KEY_FILE" ] || { echo "Backup key not found: ${KEY_FILE}" >&2; exit 1; }
@@ -37,22 +42,30 @@ decrypt | tar -xzf - -C "$work" \
 faces=0; incidents=0
 [ -d "$work/storage/clips/faces" ] && faces="$(find "$work/storage/clips/faces" -type f | wc -l)"
 [ -d "$work/storage/clips/unauthorized" ] && incidents="$(find "$work/storage/clips/unauthorized" -type f | wc -l)"
-echo "Backup OK: $(basename "$FILE")"
+echo "Backup contents: $(basename "$FILE")"
 echo "  settings:      $( [ -f "$work/config/config.yml" ] || [ -f "$work/config/config.yaml" ] && echo yes || echo MISSING)"
 echo "  database:      $( [ -f "$work/config/frigate.db" ] && du -h "$work/config/frigate.db" | cut -f1 || echo none)"
 echo "  .env:          $( [ -f "$work/.env" ] && echo yes || echo MISSING)"
 echo "  ntfy accounts: $( [ -d "$work/ntfy" ] && echo yes || echo none)"
 echo "  Face Library:  ${faces} files"
 echo "  incidents:     ${incidents} files"
-if [ -f "$work/config/frigate.db" ] && docker image inspect "blackstar-nvr:$(env_value BLACKSTAR_VERSION)" >/dev/null 2>&1; then
-  result="$(docker run --rm --entrypoint= -v "$work/config:/check:ro" "blackstar-nvr:$(env_value BLACKSTAR_VERSION)" \
-    python3 -c "import sqlite3; print(sqlite3.connect('file:/check/frigate.db?mode=ro', uri=True).execute('PRAGMA integrity_check').fetchone()[0])" 2>&1 || true)"
+# the version and storage path that will be in use after the restore
+IMAGE="blackstar-nvr:$(env_value BLACKSTAR_VERSION "$work/.env")"
+have_image=0; docker image inspect "$IMAGE" >/dev/null 2>&1 && have_image=1
+if [ -f "$work/config/frigate.db" ] && [ "$have_image" = 0 ]; then
+  echo "  database check: skipped (needs the image ${IMAGE})"
+elif [ -f "$work/config/frigate.db" ]; then
+  result="$(docker run --rm --entrypoint= -v "$work/config:/check:ro" "$IMAGE" \
+    python3 -c "import sqlite3; print(sqlite3.connect('file:/check/frigate.db?immutable=1', uri=True).execute('PRAGMA integrity_check').fetchone()[0])" 2>&1 || true)"
   echo "  database check: ${result}"
+  [ "$result" = ok ] || { echo "The database in this backup is damaged; use another backup." >&2; exit 1; }
 fi
-[ "$CHECK" = 1 ] && exit 0
+[ "$CHECK" = 1 ] && { echo "Backup OK."; exit 0; }
 
 [ "$(id -u)" = 0 ] || { echo "Run with sudo to restore." >&2; exit 1; }
-STORAGE="$(env_value BLACKSTAR_STORAGE)"; STORAGE="${STORAGE:-./storage}"
+[ "$have_image" = 1 ] || { echo "Build or load ${IMAGE} first (the version in the backup's .env)." >&2; exit 1; }
+STORAGE="$(env_value BLACKSTAR_STORAGE "$work/.env")"; STORAGE="${STORAGE:-./storage}"
+echo "Storage folder: ${STORAGE}"
 read -r -p "Replace the current settings, Face Library and incidents with this backup? [y/N] " answer
 [ "$answer" = y ] || [ "$answer" = Y ] || { echo "Nothing changed."; exit 0; }
 
@@ -61,7 +74,7 @@ docker compose stop >/dev/null 2>&1 || true
 
 aside() { [ -e "$1" ] && mv "$1" "$1.before-restore-${stamp}"; return 0; }
 aside .env
-mkdir -p "config.before-restore-${stamp}"
+mkdir -p config "config.before-restore-${stamp}"
 # keep the downloaded models in place; move everything else in config/ aside
 find config -mindepth 1 -maxdepth 1 ! -name model_cache -exec mv {} "config.before-restore-${stamp}/" \;
 # only set aside what the backup replaces
