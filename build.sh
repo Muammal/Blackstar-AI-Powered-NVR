@@ -5,7 +5,8 @@
 # depend on the host.
 #
 #   ./build.sh                 web checks, image build, Python tests, face models
-#   ./build.sh --save          the same, then write blackstar-nvr-<version>.tar.gz for offline installs
+#   ./build.sh --save          the same, then write blackstar-nvr-<version>.tar.gz (NVR and ntfy images)
+#                              for offline installs
 #   ./build.sh --no-tests      skip the web and Python tests
 #   ./build.sh --no-models     skip the face model download
 #   ./build.sh --models-only   only download the face models
@@ -28,7 +29,7 @@ for arg in "$@"; do
     --no-tests) TESTS=0 ;;
     --no-models) MODELS=0 ;;
     --models-only) BUILD=0; TESTS=0 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -117,7 +118,12 @@ fi
 if [ "$SAVE" = 1 ]; then
   OUT="${IMAGE}-${VERSION}.tar.gz"
   echo "==> Writing ${OUT}"
-  docker save "$TAG" | gzip > "$OUT"
+  # ntfy is pinned by digest, and a digest does not survive docker save/load: give it a tag.
+  NTFY_REF="$(grep -o 'binwiederhier/ntfy@sha256:[0-9a-f]*' deploy/docker-compose.yml)"
+  NTFY_TAG="blackstar-ntfy:${VERSION}"
+  docker pull --quiet "$NTFY_REF"
+  docker tag "$NTFY_REF" "$NTFY_TAG"
+  docker save "$TAG" "$NTFY_TAG" | gzip > "$OUT"
   sha256sum "$OUT" > "${OUT}.sha256"
   ls -lh "$OUT"
 fi

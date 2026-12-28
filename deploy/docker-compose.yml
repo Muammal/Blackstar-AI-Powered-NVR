@@ -69,7 +69,8 @@ services:
   # Remove this service (and ntfy_* in config.yml) if you do not use phone alerts.
   ntfy:
     container_name: ntfy
-    image: binwiederhier/ntfy@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51 # v2.38.3
+    # v2.38.3; an offline server sets NTFY_IMAGE to the copy made by ./build.sh --save
+    image: ${NTFY_IMAGE:-binwiederhier/ntfy@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51}
     restart: unless-stopped
     command: serve
     environment:

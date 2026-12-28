@@ -20,10 +20,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SITE_DIR="$(pwd)"
 
-env_value() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -1; }
+export MSYS_NO_PATHCONV=1 # Git Bash on Windows: leave paths inside the container alone
+
+# tr: an .env saved by a Windows editor has CRLF line endings
+env_value() { sed -n "s/^$1=//p" .env 2>/dev/null | tr -d '\r' | tail -1; }
 
 case "${1:-}" in
   --install-timer)
+    command -v systemctl >/dev/null || { echo "The nightly timer needs Linux with systemd." >&2; exit 1; }
     [ "$(id -u)" = 0 ] || { echo "Run with sudo." >&2; exit 1; }
     cat > /etc/systemd/system/blackstar-backup.service <<EOF
 [Unit]

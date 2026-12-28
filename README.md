@@ -22,7 +22,9 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 3. [How it works](#how-it-works)
 4. [Hardware requirements and sizing](#hardware-requirements-and-sizing)
 5. [Network and ports](#network-and-ports)
-6. [Installation](#installation)
+6. [Installation](#installation): [what happens after you clone](#what-happens-after-you-clone) ·
+   [Linux](#linux-setup-ubuntu) · [Windows](#windows-setup) · [offline server](#offline-server) ·
+   [updating](#updating-to-a-new-version)
 7. [First start](#first-start)
 8. [Adding cameras](#adding-cameras)
 9. [Face Library, access periods and alerts](#face-library-access-periods-and-alerts)
@@ -237,82 +239,250 @@ after `retain_days`.
 
 ## Installation
 
-You need:
-- **a build machine** with Docker, to build the image from the source. It can be the customer
-  server itself, or any Linux, Windows or macOS machine with Docker;
-- **the customer server**: Ubuntu with an NVIDIA GPU (see sizing).
+| Your machine | Follow | Use it for |
+|---|---|---|
+| Ubuntu 22.04 / 24.04 server | [Linux setup](#linux-setup-ubuntu) | Client sites and anything that must run 24/7 |
+| Windows 11 PC | [Windows setup](#windows-setup) | Demonstrations, testing, development |
+| Server without internet | [Offline server](#offline-server) | Build on another machine, carry the image over |
 
-### 1. Build the image from the source
+All three use the same source, the same `./build.sh` and the same `deploy/` folder.
 
-The build needs only Docker 23 or newer: Node.js, the web build and the NVIDIA base image all run
-in containers pinned by digest in `Dockerfile.blackstar`, so every machine builds the same image
-from the same commit. Allow 40 GB of free disk, 8 GB of RAM, internet access, and 15–30 minutes
-for the first build (later builds reuse the cached layers).
+### What happens after you clone
 
-```sh
-git clone <this repository> blackstar-nvr && cd blackstar-nvr
-git checkout <release tag or commit>     # build exactly the version that was tested
+Cloning only downloads the source. One command then builds, tests and prepares everything:
 
-./build.sh            # web checks, image build, the 1,093 Python tests, then the face models
+```
+git clone ─▶ ./build.sh ─▶ image blackstar-nvr:0.18.3 ─▶ copy deploy/ ─▶ docker compose up -d
 ```
 
-The last step downloads the face detector, AuraFace and SFace into `deploy/config/model_cache/`
-and checks each file against its published SHA-256, so the NVR starts without downloading
-anything. ArcFace is not downloaded: its licence does not allow client installations. Run
-`./build.sh --models-only` to fetch just the models, or `--no-models` to skip them.
+`./build.sh` stops at the first step that fails:
 
-The image is tagged `blackstar-nvr:0.18.3`, and `docker inspect` shows the commit it was built
-from (label `org.opencontainers.image.revision`; `-dirty` means uncommitted changes).
+| Step | What it does | If it fails |
+|---|---|---|
+| 1. Web checks | Installs the exact npm packages from `package-lock.json`, then type-checks, lints and unit-tests the web UI in a Node.js container | Usually no internet, or less than 8 GB of memory for Docker |
+| 2. Image build | Builds the web UI and adds it, with the Black Star Python code, to the pinned base image | Usually a full disk |
+| 3. Python tests | Runs the full Python test suite inside the image it just built | Do not install this build; keep the output |
+| 4. Face models | Downloads the face detector, AuraFace and SFace into `deploy/config/model_cache/` and checks each file against its published SHA-256 | Run `./build.sh --models-only` again |
 
-- Built on the customer server: continue with step 2 and skip `docker load` in step 3.
-- Built elsewhere: `./build.sh --save` also writes `blackstar-nvr-0.18.3.tar.gz` and its SHA-256
-  checksum for copying to the server.
+- **Nothing else to install.** Only Docker 23 or newer and Git are needed; Node.js, Python and the
+  NVIDIA base image all come in containers pinned by digest in `Dockerfile.blackstar`, so every
+  machine builds the same thing from the same commit.
+- **First build:** about 6 GB of downloads, 40 GB of free disk, 8 GB of RAM and 15–30 minutes,
+  depending on the connection. Later builds reuse the cached layers.
+- **No camera, password or face data** is needed to build, and none ends up in the image.
+- ArcFace is not downloaded: its licence does not allow client installations.
+- `docker inspect blackstar-nvr:0.18.3` shows the commit the image was built from (label
+  `org.opencontainers.image.revision`; `-dirty` means the source had uncommitted changes).
+
+| Option | Effect |
+|---|---|
+| `./build.sh` | Everything above |
+| `./build.sh --save` | Also writes both images to `blackstar-nvr-0.18.3.tar.gz`, with a checksum, for an offline server |
+| `./build.sh --models-only` | Only downloads the face models |
+| `./build.sh --no-models` | Skips the models; the NVR downloads them on its first start instead |
+| `./build.sh --no-tests` | Skips the web checks and Python tests. Not for a client installation |
 
 Every push to `main` runs the same `./build.sh` on GitHub Actions (`.github/workflows/build.yml`),
-so a commit with a green check builds and passes the tests on a clean machine.
+so a commit with a green check has been built and tested on a clean Linux machine.
 
-### 2. Prepare the server (Ubuntu)
+### Linux setup (Ubuntu)
+
+**1. NVIDIA driver**
 
 ```sh
-# NVIDIA driver (reboot afterwards)
 sudo ubuntu-drivers install
 sudo reboot
+```
 
+After the restart `nvidia-smi` must show the GPU. If Secure Boot is on, the installer asks for a
+password and the server asks for it once on a blue screen at the restart: choose *Enroll MOK*.
+
+**2. Docker and the NVIDIA Container Toolkit**
+
+```sh
 # Docker Engine and the Compose plugin
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER   # log out and back in
+sudo usermod -aG docker $USER   # then log out and back in
 
 # NVIDIA Container Toolkit (lets containers use the GPU)
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
 curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
   sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
   sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
-sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
+sudo apt-get update && sudo apt-get install -y git nvidia-container-toolkit
 sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
 
 # check: this must print the GPU
 docker run --rm --gpus all ubuntu nvidia-smi
 ```
 
-Mount the recording volume, e.g. at `/srv/blackstar/storage`.
+**3. Access to the source**
 
-### 3. Install Black Star
+The repository is private. Give the server its own read-only key instead of a personal login:
 
 ```sh
-# copy the image file and the deploy/ folder of this repository to the server, then:
-gunzip -c blackstar-nvr-0.18.3.tar.gz | docker load
-
-sudo mkdir -p /opt/blackstar && sudo chown $USER /opt/blackstar
-cp -r deploy/. /opt/blackstar/ && cd /opt/blackstar
-
-cp .env.example .env                              # edit: TZ, storage path, camera passwords, URLs
-cp config/config.yml.example config/config.yml    # edit: your cameras
-chmod 600 .env
-
-docker compose up -d
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub
 ```
 
-`deploy/` contains:
+Add the printed line on GitHub under the repository's *Settings → Deploy keys*, without write
+access. If the server already has that key file, skip `ssh-keygen` and use the existing one.
+
+**4. Clone and build**
+
+```sh
+git clone git@github.com:Muammal/Blackstar-AI-Powered-NVR.git ~/blackstar-nvr
+cd ~/blackstar-nvr
+git checkout <release tag or commit>   # the version that was tested; leave out for the newest
+./build.sh
+```
+
+It ends with `==> Done: blackstar-nvr:0.18.3 (<commit>)`.
+
+**5. Create the site folder**
+
+Mount the recordings disk first, for example at `/srv/blackstar`, and add it to `/etc/fstab` so it
+returns after a restart. Then:
+
+```sh
+sudo mkdir -p /opt/blackstar && sudo chown $USER /opt/blackstar
+cp -r ~/blackstar-nvr/deploy/. /opt/blackstar/
+cd /opt/blackstar
+cp .env.example .env && chmod 600 .env
+cp config/config.yml.example config/config.yml
+```
+
+**6. Fill in the settings**
+
+Edit `.env` and `config/config.yml` as described in [Site settings](#site-settings).
+
+**7. Start**
+
+```sh
+docker compose up -d
+docker compose ps          # after about a minute blackstar-nvr is "healthy"
+```
+
+Continue with [First start](#first-start), then [Phone alerts](#phone-alerts)
+(`./setup-ntfy.sh`). The containers start again by themselves after a restart of the server.
+
+**8. Turn on the nightly backup**
+
+```sh
+sudo ./backup.sh
+sudo ./backup.sh --install-timer
+```
+
+Copy `backup.key` to a safe place away from the server. See [Backups](#backups).
+
+Docker opens its published ports past `ufw`, so a `ufw deny` rule does not close them. Limit who
+can reach the server on the network's firewall or VLAN. See [Network and ports](#network-and-ports).
+
+### Windows setup
+
+For demonstrations and testing. Do not use it for a client site: Docker Desktop stops when the
+user signs out, and there is no systemd for the nightly backup. Docker Desktop also needs a paid
+subscription in larger companies and in government organisations; Docker Engine on Linux does not.
+
+**1. Install the tools**
+
+You need Windows 11 with virtualisation enabled in the BIOS, 16 GB of RAM, an NVIDIA GPU and its
+normal Windows driver. In PowerShell **as administrator**:
+
+```powershell
+wsl --install --no-distribution
+winget install Git.Git
+winget install Docker.DockerDesktop
+```
+
+Restart, open Docker Desktop once, and turn on *Settings → General → Start Docker Desktop when
+you sign in*. Check that containers can use the GPU:
+
+```powershell
+docker run --rm --gpus all ubuntu nvidia-smi
+```
+
+**2. Clone and build**
+
+Open **Git Bash** from the Start menu. The scripts are Bash scripts and do not run in PowerShell or
+Command Prompt. (Typing `bash` in PowerShell starts WSL, not Git Bash.)
+
+```sh
+git clone https://github.com/Muammal/Blackstar-AI-Powered-NVR.git /c/blackstar-nvr
+cd /c/blackstar-nvr
+./build.sh
+```
+
+The repository is private: Git opens a browser window to sign in to GitHub.
+
+**3. Create the site folder**
+
+Keep it outside OneDrive; syncing a live database damages it.
+
+```sh
+mkdir -p /c/blackstar
+cp -r /c/blackstar-nvr/deploy/. /c/blackstar/
+cd /c/blackstar
+cp .env.example .env
+cp config/config.yml.example config/config.yml
+```
+
+**4. Fill in the settings and start**
+
+Edit `.env` and `config\config.yml` (see [Site settings](#site-settings)). Write Windows paths with
+forward slashes, for example `BLACKSTAR_STORAGE=D:/blackstar-storage`. Then:
+
+```sh
+docker compose up -d
+docker compose ps          # after about a minute blackstar-nvr is "healthy"
+```
+
+Continue with [First start](#first-start). The address on the same PC is `https://localhost:8971`.
+
+**5. Phone alerts and other devices**
+
+`setup-ntfy.sh` asks for passwords, which needs a real console. Run it from PowerShell:
+
+```powershell
+cd C:\blackstar
+& "C:\Program Files\Git\bin\bash.exe" ./setup-ntfy.sh
+```
+
+To let phones and other PCs on the same network connect, allow the ports in PowerShell **as
+administrator**:
+
+```powershell
+New-NetFirewallRule -DisplayName "Black Star NVR" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8971,8555,8080 -Profile Private
+New-NetFirewallRule -DisplayName "Black Star NVR WebRTC" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8555 -Profile Private
+```
+
+**6. Backups**
+
+`./backup.sh` and `./restore.sh` work in Git Bash, without `sudo`. `--install-timer` is for Linux
+only; run a backup by hand before you change anything important.
+
+### Site settings
+
+`.env` holds the passwords and addresses. `config/config.yml` holds the cameras and refers to those
+values as `{FRIGATE_...}`. **Every `{FRIGATE_...}` name in `config.yml` must have a non-empty value in
+`.env`, or the NVR refuses to start.**
+
+| In `.env` | Set it to |
+|---|---|
+| `TZ` | The site's time zone, e.g. `Asia/Baghdad` |
+| `BLACKSTAR_STORAGE` | The recordings disk, e.g. `/srv/blackstar/storage` |
+| `BLACKSTAR_SHM_SIZE` | From the [sizing table](#sizing-by-number-of-cameras) |
+| `FRIGATE_CAM1_USER`, `FRIGATE_CAM1_PASSWORD` | The camera's login; add one pair per camera login |
+| `FRIGATE_PUBLIC_URL` | The address guards open, e.g. `https://192.168.1.10:8971` |
+| `NTFY_BASE_URL` | The same server on port 8080, e.g. `http://192.168.1.10:8080` |
+| `FRIGATE_NTFY_TOKEN` | Leave `change-me`; `./setup-ntfy.sh` fills it in |
+| `BLACKSTAR_SITE_NAME` | The name shown in system alerts |
+| `BACKUP_DIR` | A NAS or second disk |
+
+In `config/config.yml`, set the address of the first camera, or remove the example camera and
+[add cameras](#adding-cameras) in the web UI.
+
+The files in the site folder:
 
 | File | Purpose |
 |---|---|
@@ -325,15 +495,46 @@ docker compose up -d
 | `restore.sh` | checks (`--check`) or restores a backup |
 | `.gitignore` | keeps `.env`, `config.yml`, recordings and ntfy data out of git |
 
-Every `{FRIGATE_...}` placeholder used in `config.yml` must be defined in `.env` with a
-**non-empty** value, otherwise the NVR refuses to start.
+### Offline server
 
-### Windows (demonstrations only)
+Docker, the NVIDIA driver and the Container Toolkit must already be on the server
+([Linux setup](#linux-setup-ubuntu), steps 1 and 2).
 
-The same compose file runs on Windows 11 with Docker Desktop (WSL 2 backend) and an NVIDIA GPU,
-which is useful for demos. For production use Linux: Docker Desktop stops when the user signs
-out and is less stable under memory pressure. On Windows, enable *Start Docker Desktop when you
-sign in* and keep at least 4 GB of RAM free.
+On a machine with internet, Linux or Windows (Git Bash):
+
+```sh
+./build.sh --save
+```
+
+Copy `blackstar-nvr-0.18.3.tar.gz` (the NVR and the phone-alert server), its `.sha256` file and the
+`deploy/` folder, which now contains the face models, to the server. Then on the server:
+
+```sh
+sha256sum -c blackstar-nvr-0.18.3.tar.gz.sha256
+gunzip -c blackstar-nvr-0.18.3.tar.gz | docker load
+```
+
+Continue with step 5 of the Linux setup, copying from your `deploy/` folder. In `.env` set
+`NTFY_IMAGE=blackstar-ntfy:0.18.3` and leave `NTFY_UPSTREAM_BASE_URL` empty.
+
+### Updating to a new version
+
+Make a backup and keep the old image, so you can go back:
+
+```sh
+cd /opt/blackstar && sudo ./backup.sh
+docker tag blackstar-nvr:0.18.3 blackstar-nvr:before-update
+
+cd ~/blackstar-nvr && git fetch --tags && git checkout <new release tag or commit>
+./build.sh
+
+cp deploy/docker-compose.yml deploy/*.sh /opt/blackstar/   # your .env and config.yml stay
+cd /opt/blackstar && docker compose up -d
+```
+
+If `./build.sh` prints a new version number, set `BLACKSTAR_VERSION` in `.env` to it before the last
+command. To go back, set `BLACKSTAR_VERSION=before-update` and run `docker compose up -d`; if the
+new version changed the database, also restore the backup.
 
 ---
 
@@ -619,7 +820,7 @@ Black Star API (admin only, under `https://<server>:8971/api/`): `GET /faces/acc
 | Logs | `docker compose logs -f blackstar-nvr` |
 | Restart | `docker compose restart blackstar-nvr` |
 | Stop / start | `docker compose down` / `docker compose up -d` |
-| Update | `gunzip -c blackstar-nvr-<new>.tar.gz \| docker load`, set `BLACKSTAR_VERSION` in `.env`, `docker compose up -d` |
+| Update | See [Updating to a new version](#updating-to-a-new-version) |
 | GPU use | `nvidia-smi`, or System → Metrics in the web UI |
 
 ### Health alerts (watchdog)
@@ -648,7 +849,7 @@ accounts) and, from the storage folder, `clips/faces/` (Face Library) and `clips
 models (`config/model_cache/`) are not included; `./build.sh --models-only` downloads them again.
 
 ```bash
-cd /opt/blackstar/deploy
+cd /opt/blackstar
 sudo ./backup.sh                  # one backup now (the NVR keeps running)
 sudo ./backup.sh --install-timer  # every night at 02:30 (systemd timer)
 ./restore.sh --check backups/blackstar-backup-<date>.tar.gz.enc   # test a backup, change nothing
@@ -695,7 +896,7 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 | Container restarts; log says `Invalid substitution` or `KeyError: 'FRIGATE_...'` | A `{FRIGATE_...}` placeholder in `config.yml` is missing or empty in `.env`. |
 | `Bus error` in the log | Increase `BLACKSTAR_SHM_SIZE` (see sizing). |
 | Camera shows "No frames" | Test the URL with `ffprobe rtsp://...`; check credentials and that the server reaches the camera. |
-| `could not select device driver "nvidia"` | NVIDIA Container Toolkit not installed or configured (installation step 2). |
+| `could not select device driver "nvidia"` | NVIDIA Container Toolkit not installed or configured ([Linux setup](#linux-setup-ubuntu), step 2). |
 | Faces never recognised | Face too small (move the camera closer or zoom in), backlight, or enrolled with too few angles: re-run the guided scan. |
 | Too many "Unauthorized" alerts | Raise `min_unknown_faces`, make sure staff are enrolled with the guided scan, or lower `recognition_threshold` slightly (e.g. 0.85). |
 | No phone notification | `docker logs blackstar-nvr \| grep ntfy`; check `FRIGATE_NTFY_TOKEN`, that the phone reaches `NTFY_BASE_URL`, and the subscription to `security-alerts`. |
@@ -711,7 +912,7 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 # Web UI: type check, lint, unit tests (pinned Node container, no local Node.js needed)
 docker build -f Dockerfile.blackstar --target web-test .
 
-# Python unit tests (1,093 tests) inside the built image
+# Python unit tests inside the built image
 docker run --rm --workdir=/opt/frigate --entrypoint= \
   -v "$PWD/frigate/test:/opt/frigate/frigate/test:ro" -v "$PWD/migrations:/opt/frigate/migrations:ro" \
   blackstar-nvr:0.18.3 python3 -u -m unittest

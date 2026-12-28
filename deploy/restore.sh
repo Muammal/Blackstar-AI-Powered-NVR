@@ -15,8 +15,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+export MSYS_NO_PATHCONV=1 # Git Bash on Windows: leave paths inside the container alone
+
 # env_value NAME [FILE]: empty when the file or the name does not exist
-env_value() { [ -f "${2:-.env}" ] || return 0; sed -n "s/^$1=//p" "${2:-.env}" | tail -1; }
+env_value() { [ -f "${2:-.env}" ] || return 0; sed -n "s/^$1=//p" "${2:-.env}" | tr -d '\r' | tail -1; }
 
 CHECK=0
 if [ "${1:-}" = "--check" ]; then CHECK=1; shift; fi
@@ -55,14 +57,16 @@ have_image=0; docker image inspect "$IMAGE" >/dev/null 2>&1 && have_image=1
 if [ -f "$work/config/frigate.db" ] && [ "$have_image" = 0 ]; then
   echo "  database check: skipped (needs the image ${IMAGE})"
 elif [ -f "$work/config/frigate.db" ]; then
-  result="$(docker run --rm --entrypoint= -v "$work/config:/check:ro" "$IMAGE" \
+  # pwd -W: the Windows form of the path, which Docker Desktop needs
+  check_dir="$(cd "$work/config" && { pwd -W 2>/dev/null || pwd; })"
+  result="$(docker run --rm --entrypoint= -v "${check_dir}:/check:ro" "$IMAGE" \
     python3 -c "import sqlite3; print(sqlite3.connect('file:/check/frigate.db?immutable=1', uri=True).execute('PRAGMA integrity_check').fetchone()[0])" 2>&1 || true)"
   echo "  database check: ${result}"
   [ "$result" = ok ] || { echo "The database in this backup is damaged; use another backup." >&2; exit 1; }
 fi
 [ "$CHECK" = 1 ] && { echo "Backup OK."; exit 0; }
 
-[ "$(id -u)" = 0 ] || { echo "Run with sudo to restore." >&2; exit 1; }
+[ "$(uname -s)" != Linux ] || [ "$(id -u)" = 0 ] || { echo "Run with sudo to restore." >&2; exit 1; }
 [ "$have_image" = 1 ] || { echo "Build or load ${IMAGE} first (the version in the backup's .env)." >&2; exit 1; }
 STORAGE="$(env_value BLACKSTAR_STORAGE "$work/.env")"; STORAGE="${STORAGE:-./storage}"
 echo "Storage folder: ${STORAGE}"

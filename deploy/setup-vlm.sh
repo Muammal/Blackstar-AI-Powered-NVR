@@ -46,7 +46,7 @@ MODELS=("$@")
 
 # 1. Start the ollama service now and on every later "docker compose up".
 if grep -q '^COMPOSE_PROFILES=' .env; then
-  current="$(sed -n 's/^COMPOSE_PROFILES=//p' .env)"
+  current="$(sed -n 's/^COMPOSE_PROFILES=//p' .env | tr -d '\r')"
   case ",${current}," in
     *,vlm,*) ;;
     ,,) sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=vlm/' .env ;;

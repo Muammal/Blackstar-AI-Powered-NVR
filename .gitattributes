@@ -1,2 +1,4 @@
 # Shell scripts run on Linux: keep LF line endings on every checkout, Windows included.
 *.sh text eol=lf
+# The scripts read .env, which is copied from this file.
+.env.example text eol=lf
