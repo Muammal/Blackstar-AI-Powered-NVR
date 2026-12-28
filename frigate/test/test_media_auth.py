@@ -337,10 +337,23 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
             "/clips/some_model/train/x.jpg",
             "/clips/FACES/Jane/a.webp",
             "/clips/some_model/Train/x.jpg",
+            "/clips/unauthorized",
+            "/clips/unauthorized/",
+            "/clips/Unauthorized/",
+            "/clips/unauthorized/17-ab",
+            "/clips/unauthorized/17-ab/",
+            "/clips/unauthorized/17-ab/17.123-front_door.jpg",
+            "/clips/unauthorized/17-ab/face-1.webp/x.jpg",
+            "/clips/unauthorized/face-1.webp",
         ):
             for role in ("viewer", "limited_user", "", None):
                 self.assertEqual(self._deny(uri, role), 403, (uri, role))
             self.assertIsNone(self._deny(uri, "admin"), uri)
+
+    def test_alert_photo_open_to_guards(self):
+        uri = "/clips/unauthorized/17-ab/face-1798400000.12-abc123.webp"
+        self.assertIsNone(self._deny(uri, "viewer"))
+        self.assertIsNone(self._deny(uri, "admin"))
 
     def test_restricted_role_blocked_multi_camera_listing(self):
         self.assertEqual(self._deny("/clips/", "limited_user"), 403)

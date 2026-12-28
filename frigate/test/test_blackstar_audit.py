@@ -296,12 +296,13 @@ class TestViews(AuditTestCase):
         ):
             self.media(url)
         self.assertEqual(
-            [(a, t) for _, a, t, _, _ in self.entries()],
+            [(a, t, result) for _, a, t, _, result in self.entries()],
             [
-                ("footage.view", "front_door"),
-                ("footage.export_view", "front_door_x.mp4"),
-                ("incident.photos", ""),
-                ("incident.view", "17-ab"),
+                ("footage.view", "front_door", "ok"),
+                ("footage.export_view", "front_door_x.mp4", "ok"),
+                ("incident.photos", "", "ok"),
+                # guards get the alert photo, not the tracking photos
+                ("incident.view", "17-ab", "denied"),
             ],
         )
 

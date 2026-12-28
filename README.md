@@ -905,7 +905,8 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 ## Security and privacy
 
 - Change the `admin` password on first login; create **viewer** accounts for guards, restricted
-  to their cameras.
+  to their cameras. Only admins can open Face Library photos and incidents; viewers see just the
+  face photo of an alert, and viewers restricted to cameras get the alert without the photo.
 - **Your own TLS certificate**: mount `fullchain.pem` and `privkey.pem` at
   `/etc/letsencrypt/live/frigate/` in `docker-compose.yml`; otherwise a self-signed certificate is used.
 - Never publish port 5000. Keep 8971 on the LAN or behind a VPN.

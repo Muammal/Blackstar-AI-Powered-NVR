@@ -152,6 +152,8 @@ def _resolve_clip(
     # /clips/previews/{cam}/...                       → camera
     # /clips/review/thumb-{cam}-{review_id}.webp      → camera (parsed)
     # /clips/faces/...                                → admin-only
+    # /clips/unauthorized/{incident}/face-{id}.webp    → unresolved (alert photo)
+    # /clips/unauthorized/...                         → admin-only
     # /clips/genai-requests/...                       → admin-only
     # /clips/preview_restart_cache/...                → admin-only
     # /clips/{model}/train|dataset/...                → admin-only
@@ -177,6 +179,17 @@ def _resolve_clip(
 
     # Black Star: any capitalisation, since Windows storage opens /clips/FACES too
     if second.lower() in ("faces", "genai-requests", "preview_restart_cache"):
+        return MediaAuthResolution.ADMIN_ONLY, None
+
+    # Black Star: incidents belong to the admin-only Security page. Guards only
+    # get the face photo of an alert, whose address the alert itself carries.
+    if second.lower() == "unauthorized":
+        if (
+            len(parts) == 4
+            and parts[3].startswith("face-")
+            and parts[3].endswith(".webp")
+        ):
+            return MediaAuthResolution.UNRESOLVED_MEDIA, None
         return MediaAuthResolution.ADMIN_ONLY, None
 
     if len(parts) >= 3 and parts[2].lower() in ("train", "dataset"):
