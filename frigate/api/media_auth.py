@@ -21,9 +21,12 @@ from peewee import DoesNotExist
 
 from frigate.config import FrigateConfig
 from frigate.const import EXPORT_DIR
+from frigate.data_processing.common.face.incidents import IncidentStore
 from frigate.models import Export, User
 
 logger = logging.getLogger(__name__)
+
+incident_store = IncidentStore()
 
 _URI_SCHEME_AND_AUTHORITY = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://[^/?]*")
 
@@ -152,7 +155,7 @@ def _resolve_clip(
     # /clips/previews/{cam}/...                       → camera
     # /clips/review/thumb-{cam}-{review_id}.webp      → camera (parsed)
     # /clips/faces/...                                → admin-only
-    # /clips/unauthorized/{incident}/face-{id}.webp    → unresolved (alert photo)
+    # /clips/unauthorized/{incident}/face-{id}.webp    → camera (incident record)
     # /clips/unauthorized/...                         → admin-only
     # /clips/genai-requests/...                       → admin-only
     # /clips/preview_restart_cache/...                → admin-only
@@ -189,6 +192,9 @@ def _resolve_clip(
             and parts[3].startswith("face-")
             and parts[3].endswith(".webp")
         ):
+            camera = incident_store.face_camera(parts[2], parts[3])
+            if camera:
+                return MediaAuthResolution.CAMERA, camera
             return MediaAuthResolution.UNRESOLVED_MEDIA, None
         return MediaAuthResolution.ADMIN_ONLY, None
 

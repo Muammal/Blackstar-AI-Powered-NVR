@@ -7,7 +7,9 @@ DB-lookup path. These are pure functions/DB lookups — no HTTP stack involved.
 import datetime
 import logging
 import os
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from peewee_migrate import Router
 from playhouse.sqlite_ext import SqliteExtDatabase
@@ -20,6 +22,7 @@ from frigate.api.media_auth import (
     resolve_media_uri,
 )
 from frigate.config import FrigateConfig
+from frigate.data_processing.common.face.incidents import IncidentStore
 from frigate.models import Event, Export, Recordings, ReviewSegment
 from frigate.test.const import TEST_DB, TEST_DB_CLEANUPS
 
@@ -354,6 +357,38 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
         uri = "/clips/unauthorized/17-ab/face-1798400000.12-abc123.webp"
         self.assertIsNone(self._deny(uri, "viewer"))
         self.assertIsNone(self._deny(uri, "admin"))
+
+    def test_alert_photo_follows_camera_access(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = IncidentStore(folder)
+            # one incident, seen on two cameras
+            for number, camera in enumerate(("front_door", "back_door")):
+                store.record_detection(
+                    "17-ab",
+                    is_new=number == 0,
+                    now=100 + number,
+                    camera=camera,
+                    event_id=f"1.5-{camera}",
+                    reason="unknown",
+                    name=None,
+                    face_file=f"face-1.5-{camera}.webp",
+                )
+            with patch("frigate.api.media_auth.incident_store", store):
+                base = "/clips/unauthorized/17-ab"
+                own = f"{base}/face-1.5-front_door.webp"
+                other = f"{base}/face-1.5-back_door.webp"
+                self.assertIsNone(self._deny(own, "limited_user"))
+                for uri in (
+                    other,
+                    f"{base}/face-1.5-unknown.webp",
+                    "/clips/unauthorized/gone/face-1.5-front_door.webp",
+                    f"{base}/100.000-front_door.jpg",
+                    f"{base}/",
+                ):
+                    self.assertEqual(self._deny(uri, "limited_user"), 403, uri)
+                for role in ("viewer", "admin"):
+                    self.assertIsNone(self._deny(own, role))
+                    self.assertIsNone(self._deny(other, role))
 
     def test_restricted_role_blocked_multi_camera_listing(self):
         self.assertEqual(self._deny("/clips/", "limited_user"), 403)

@@ -373,6 +373,11 @@ class TestIncidentStore(unittest.TestCase):
             self.assertEqual(incident["cameras"], ["door", "hall", "lab"])
             self.assertEqual(incident["events"], ["e1", "e2"])
             self.assertEqual(incident["face"], "face-e1.webp")
+            self.assertEqual(store.face_camera("100-abc", "face-e1.webp"), "door")
+            self.assertEqual(store.face_camera("100-abc", "face-e2.webp"), "lab")
+            self.assertIsNone(store.face_camera("100-abc", "face-e3.webp"))
+            self.assertIsNone(store.face_camera("gone", "face-e1.webp"))
+            self.assertIsNone(store.face_camera("../etc", "face-e1.webp"))
             # a missing recorded crop falls back to another saved crop
             os.remove(face_path)
             open(store.image_path("100-abc", "face-e2.webp"), "wb").close()

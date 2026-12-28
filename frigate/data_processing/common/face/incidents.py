@@ -111,6 +111,9 @@ class IncidentStore:
                 incident["events"].append(event_id)
             if face_file and not incident.get("face"):
                 incident["face"] = face_file
+            if face_file:
+                # lets guards limited to this camera open the alert's photo
+                incident.setdefault("faces", {})[face_file] = camera
 
             self._write(incident)
             return incident
@@ -162,6 +165,11 @@ class IncidentStore:
         if not _safe_id(incident_id):
             return None
         return self._read(incident_id)
+
+    def face_camera(self, incident_id: str, file_name: str) -> str | None:
+        """Camera a face photo was taken on; None if that was not recorded."""
+        incident = self.get(incident_id)
+        return incident.get("faces", {}).get(file_name) if incident else None
 
     def delete(self, incident_id: str) -> bool:
         if not _safe_id(incident_id):
