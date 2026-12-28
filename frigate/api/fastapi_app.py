@@ -12,6 +12,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette_context import middleware, plugins
 from starlette_context.plugins import Plugin
 
+from frigate import blackstar_audit
 from frigate.api import app as main_app
 from frigate.api import (
     auth,
@@ -82,9 +83,11 @@ def create_fastapi_app(
     app = FastAPI(
         debug=False,
         swagger_ui_parameters={"apisSorter": "alpha", "operationsSorter": "alpha"},
-        dependencies=[Depends(require_admin_by_default())]
-        if enforce_default_admin
-        else [],
+        # the audit log comes first, so that refused requests are stored too
+        dependencies=[
+            Depends(blackstar_audit.capture),
+            *([Depends(require_admin_by_default())] if enforce_default_admin else []),
+        ],
     )
 
     # update the request_address with the x-forwarded-for header from nginx
@@ -109,7 +112,12 @@ def create_fastapi_app(
         if database.is_closed():
             database.connect()
 
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            await blackstar_audit.finish(request, 500)
+            raise
+        await blackstar_audit.finish(request, response.status_code)
 
         # After request https://stackoverflow.com/a/75487519
         if not database.is_closed():

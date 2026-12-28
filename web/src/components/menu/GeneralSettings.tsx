@@ -5,6 +5,7 @@ import {
   LuBookOpen,
   LuLifeBuoy,
   LuList,
+  LuScrollText,
   LuLogOut,
   LuMessageSquare,
   LuMoon,
@@ -350,6 +351,19 @@ export default function GeneralSettings({
                     >
                       <LuList className="mr-2 size-4" />
                       <span>{t("menu.systemLogs")}</span>
+                    </MenuItem>
+                  </Link>
+                  <Link to="/audit">
+                    <MenuItem
+                      className={
+                        isDesktop
+                          ? "cursor-pointer"
+                          : "flex w-full items-center p-2 text-sm"
+                      }
+                      aria-label={t("menu.auditLog")}
+                    >
+                      <LuScrollText className="mr-2 size-4" />
+                      <span>{t("menu.auditLog")}</span>
                     </MenuItem>
                   </Link>
                   {hasProfiles && (

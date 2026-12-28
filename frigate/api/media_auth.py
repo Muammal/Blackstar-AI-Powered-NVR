@@ -175,10 +175,11 @@ def _resolve_clip(
             return MediaAuthResolution.CAMERA, camera
         return MediaAuthResolution.UNRESOLVED_MEDIA, None
 
-    if second in ("faces", "genai-requests", "preview_restart_cache"):
+    # Black Star: any capitalisation, since Windows storage opens /clips/FACES too
+    if second.lower() in ("faces", "genai-requests", "preview_restart_cache"):
         return MediaAuthResolution.ADMIN_ONLY, None
 
-    if len(parts) >= 3 and parts[2] in ("train", "dataset"):
+    if len(parts) >= 3 and parts[2].lower() in ("train", "dataset"):
         return MediaAuthResolution.ADMIN_ONLY, None
 
     if len(parts) == 2:
@@ -298,7 +299,15 @@ def deny_response_for_media_uri(
     if resolution == MediaAuthResolution.UNKNOWN:
         return None
 
-    if not role or role == "admin":
+    if role == "admin":
+        return None
+
+    # Black Star: also for roles without camera restrictions, such as viewer.
+    # The Face Library is admin-only, so its photos have to be too.
+    if resolution == MediaAuthResolution.ADMIN_ONLY:
+        return 403
+
+    if not role:
         return None
 
     if not is_role_restricted(role, frigate_config):
@@ -309,7 +318,6 @@ def deny_response_for_media_uri(
 
     if resolution in (
         MediaAuthResolution.LISTING_MULTI_CAMERA,
-        MediaAuthResolution.ADMIN_ONLY,
         MediaAuthResolution.UNRESOLVED_MEDIA,
     ):
         return 403

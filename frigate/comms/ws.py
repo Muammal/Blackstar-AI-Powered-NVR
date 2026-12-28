@@ -16,6 +16,7 @@ from ws4py.server.wsgirefserver import (
 from ws4py.server.wsgiutils import WebSocketWSGIApplication
 from ws4py.websocket import WebSocket as WebSocket_
 
+from frigate import blackstar_audit
 from frigate.comms.base_communicator import Communicator
 from frigate.config import FrigateConfig
 from frigate.const import (
@@ -476,6 +477,7 @@ class WebSocketClient(Communicator):
             receiver = self._dispatcher
             role_separator = self.config.proxy.separator or ","
             roles_config = self.config.auth.roles
+            frigate_config = self.config
             camera_names = set(self.config.cameras.keys())
 
             def received_message(self, message: WebSocket.received_message) -> None:  # type: ignore[name-defined]
@@ -497,13 +499,22 @@ class WebSocketClient(Communicator):
                 role_header = (
                     self.environ.get("HTTP_REMOTE_ROLE") if self.environ else None
                 )
-                if self.environ is not None and not _check_ws_authorization(
+                allowed = self.environ is None or _check_ws_authorization(
                     topic,
                     role_header,
                     self.role_separator,
                     self.roles_config,
                     self.camera_names,
-                ):
+                )
+                if self.environ is not None:
+                    blackstar_audit.record_command(
+                        self.environ,
+                        self.frigate_config,
+                        topic,
+                        json_message["payload"],
+                        allowed,
+                    )
+                if not allowed:
                     logger.warning(
                         "Blocked unauthorized WebSocket message: topic=%s, role=%s",
                         topic,

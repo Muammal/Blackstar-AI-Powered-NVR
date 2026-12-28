@@ -60,6 +60,12 @@ export default function Security() {
     [incidents, selectedId],
   );
 
+  // the list already has the data; this request puts the opened incident in the
+  // audit log
+  useSWR(selected ? `unauthorized/incidents/${selected.id}` : null, {
+    revalidateOnFocus: false,
+  });
+
   const formatTime = useCallback(
     (ts: number, withDate = false) =>
       new Date(ts * 1000).toLocaleString(i18n.language, {

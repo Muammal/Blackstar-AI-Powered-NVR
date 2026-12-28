@@ -325,6 +325,23 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
     def test_restricted_role_blocked_admin_only(self):
         self.assertEqual(self._deny("/clips/faces/train/foo.webp", "limited_user"), 403)
 
+    def test_admin_only_folders_blocked_for_every_other_role(self):
+        for uri in (
+            "/clips/faces",
+            "/clips/faces/",
+            "/clips/faces/Jane/a.webp",
+            "//clips//faces/Jane/a.webp",
+            "/clips/%66aces/Jane/a.webp",
+            "/clips/faces/train/a.webp?t=1",
+            "/clips/genai-requests/x/0.webp",
+            "/clips/some_model/train/x.jpg",
+            "/clips/FACES/Jane/a.webp",
+            "/clips/some_model/Train/x.jpg",
+        ):
+            for role in ("viewer", "limited_user", "", None):
+                self.assertEqual(self._deny(uri, role), 403, (uri, role))
+            self.assertIsNone(self._deny(uri, "admin"), uri)
+
     def test_restricted_role_blocked_multi_camera_listing(self):
         self.assertEqual(self._deny("/clips/", "limited_user"), 403)
         self.assertEqual(self._deny("/exports/", "limited_user"), 403)

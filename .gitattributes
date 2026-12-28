@@ -2,3 +2,5 @@
 *.sh text eol=lf
 # The scripts read .env, which is copied from this file.
 .env.example text eol=lf
+# Copied into the image as it is.
+docker/main/rootfs/usr/local/nginx/conf/*.conf text eol=lf

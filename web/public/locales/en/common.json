@@ -169,6 +169,7 @@
     "systemMetrics": "System metrics",
     "configuration": "Configuration",
     "systemLogs": "System logs",
+    "auditLog": "Audit log",
     "profiles": "Profiles",
     "settings": "Settings",
     "configurationEditor": "Configuration Editor",
@@ -370,5 +371,110 @@
     "delete": "Delete incident",
     "deleted": "Incident deleted.",
     "deleteFailed": "Could not delete the incident."
+  },
+  "audit": {
+    "documentTitle": "Audit log - Black Star",
+    "title": "Audit log",
+    "description": "Who signed in, viewed footage or incidents, or changed people, users or settings.",
+    "retention": "Entries are kept for {{days}} days.",
+    "retentionForever": "Entries are kept forever.",
+    "export": "Export CSV",
+    "all": "All",
+    "from": "From",
+    "to": "To",
+    "loadMore": "Load more",
+    "empty": "No entries match these filters.",
+    "loadFailed": "The audit log could not be loaded. Reload the page to try again.",
+    "unknownUser": "Unknown user name",
+    "internal": "Internal (no login)",
+    "wholeSystem": "Whole system",
+    "column": {
+      "time": "Time",
+      "user": "User",
+      "action": "Action",
+      "target": "Details",
+      "result": "Result",
+      "ip": "IP address"
+    },
+    "result": {
+      "ok": "Done",
+      "denied": "Denied",
+      "failed": "Failed"
+    },
+    "category": {
+      "label": "Type",
+      "session": "Logins",
+      "user": "Users",
+      "face": "Face Library",
+      "incident": "Incidents",
+      "footage": "Footage",
+      "system": "System",
+      "audit": "Audit log"
+    },
+    "action": {
+      "session": {
+        "login": "Login",
+        "logout": "Logout"
+      },
+      "user": {
+        "create": "Added user",
+        "delete": "Deleted user",
+        "password": "Changed password",
+        "role": "Changed role"
+      },
+      "face": {
+        "view": "Opened Face Library",
+        "create": "Added person",
+        "enroll": "Added face photo",
+        "search": "Searched by face photo",
+        "move": "Moved face photo to another person",
+        "rename": "Renamed person",
+        "delete": "Deleted face photos",
+        "access": "Changed access period"
+      },
+      "incident": {
+        "list": "Opened incident list",
+        "view": "Viewed incident",
+        "photos": "Viewed incident face photos",
+        "delete": "Deleted incident"
+      },
+      "footage": {
+        "view": "Watched recording",
+        "download": "Downloaded footage",
+        "export": "Exported footage",
+        "export_view": "Opened export",
+        "export_delete": "Deleted exports",
+        "case_delete": "Deleted export case",
+        "delete": "Deleted recordings",
+        "event_delete": "Deleted tracked object",
+        "event_label": "Changed name on tracked object"
+      },
+      "system": {
+        "config": "Changed settings",
+        "config_file": "Edited configuration file",
+        "stream": "Changed camera stream",
+        "stream_delete": "Deleted camera stream",
+        "camera_delete": "Deleted camera",
+        "camera_set": "Switched camera setting",
+        "media_sync": "Cleaned up media files",
+        "restart": "Restarted the NVR"
+      },
+      "audit": {
+        "view": "Opened audit log",
+        "export": "Exported audit log"
+      }
+    },
+    "detail": {
+      "start": "From",
+      "end": "To",
+      "permanent": "Permanent access",
+      "count": "Number",
+      "role": "Role",
+      "new_name": "New name",
+      "changed": "Changed",
+      "setting": "Setting",
+      "value": "Value",
+      "file": "File"
+    }
   }
 }

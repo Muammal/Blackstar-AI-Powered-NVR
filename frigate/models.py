@@ -1,4 +1,5 @@
 from peewee import (
+    AutoField,
     BlobField,
     BooleanField,
     CharField,
@@ -177,3 +178,17 @@ class Trigger(Model):
 
     class Meta:
         primary_key = CompositeKey("camera", "name")
+
+
+class AuditLog(Model):
+    """Black Star audit log. Only ever added to, or pruned by age."""
+
+    id = AutoField()
+    timestamp = FloatField(index=True)
+    user = CharField(max_length=100, index=True)
+    role = CharField(max_length=100)
+    ip = CharField(max_length=45)
+    action = CharField(max_length=40)  # "<category>.<what>", e.g. "face.delete"
+    target = CharField(max_length=255)  # person, user, camera, incident...
+    detail = JSONField()
+    result = CharField(max_length=10)  # ok, denied, failed

@@ -1,18 +1,26 @@
-"""Black Star API: face access periods and unauthorized-person incidents.
+"""Black Star API: face access periods, unauthorized-person incidents and the
+audit log.
 
 All routes are admin-only (the app-wide default)."""
 
+import csv
+import datetime
+import io
 import logging
 import os
 import threading
 import time
+from collections.abc import Iterator
+from typing import Any, Literal
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
+from frigate.api.auth import require_role
+from frigate.blackstar_audit import CATEGORIES, retain_days
 from frigate.const import FACE_DIR
 from frigate.data_processing.common.face.access import (
     FaceAccessStore,
@@ -20,6 +28,7 @@ from frigate.data_processing.common.face.access import (
 )
 from frigate.data_processing.common.face.incidents import IncidentStore
 from frigate.data_processing.common.face.pose import FacePoseAnalyzer
+from frigate.models import AuditLog
 from frigate.util.path import sanitize_path_component
 
 logger = logging.getLogger(__name__)
@@ -158,3 +167,118 @@ def delete_incident(incident_id: str):
             status_code=404, content={"success": False, "message": "Not found."}
         )
     return JSONResponse(content={"success": True, "message": "Incident deleted."})
+
+
+class AuditFilter(BaseModel):
+    after: float | None = None
+    before: float | None = None
+    user: str | None = None
+    category: str | None = None
+    result: Literal["ok", "denied", "failed"] | None = None
+
+
+def _audit_page(
+    filters: AuditFilter, limit: int, before_id: int | None
+) -> list[dict[str, Any]]:
+    """Newest first, starting below ``before_id``."""
+    query = AuditLog.select().order_by(AuditLog.id.desc()).limit(limit)
+    if before_id is not None:
+        query = query.where(AuditLog.id < before_id)
+    if filters.after is not None:
+        query = query.where(AuditLog.timestamp >= filters.after)
+    if filters.before is not None:
+        query = query.where(AuditLog.timestamp < filters.before)
+    if filters.user is not None:
+        query = query.where(AuditLog.user == filters.user)
+    if filters.category:
+        query = query.where(AuditLog.action.startswith(f"{filters.category}."))
+    if filters.result:
+        query = query.where(AuditLog.result == filters.result)
+    return list(query.dicts())
+
+
+@router.get(
+    "/audit",
+    dependencies=[Depends(require_role(["admin"]))],
+    summary="Read the audit log",
+    description="Who signed in, viewed footage or incidents, or changed people, users or settings. Newest first; pass `next` back as `before_id` for the following page. Entries cannot be changed or deleted.",
+)
+def get_audit_log(
+    filters: AuditFilter = Depends(),
+    limit: int = Query(default=100, ge=1, le=500),
+    before_id: int | None = None,
+):
+    entries = _audit_page(filters, limit + 1, before_id)
+    more = len(entries) > limit
+    entries = entries[:limit]
+    return JSONResponse(
+        content={"entries": entries, "next": entries[-1]["id"] if more else None}
+    )
+
+
+@router.get(
+    "/audit/filters",
+    dependencies=[Depends(require_role(["admin"]))],
+    summary="Users and categories to filter the audit log by",
+)
+def get_audit_filters():
+    users = AuditLog.select(AuditLog.user).distinct().order_by(AuditLog.user)
+    return JSONResponse(
+        content={
+            "users": [u.user for u in users],
+            "categories": CATEGORIES,
+            "retain_days": retain_days(),
+        }
+    )
+
+
+def _csv_time(timestamp: float) -> str:
+    local = datetime.datetime.fromtimestamp(timestamp).astimezone()
+    return local.isoformat(sep=" ", timespec="seconds")
+
+
+def _csv_cell(value: Any) -> str:
+    # names come from users: stop a spreadsheet from running them as a formula
+    text = str(value)
+    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
+def _csv_detail(detail: dict[str, Any]) -> str:
+    return "; ".join(
+        f"{k}={_csv_time(v) if k in ('start', 'end') else v}" for k, v in detail.items()
+    )
+
+
+def _audit_csv(filters: AuditFilter) -> Iterator[str]:
+    columns = ["time", "user", "role", "ip", "action", "target", "detail", "result"]
+    yield "\ufeff" + ",".join(columns) + "\r\n"  # the BOM makes Excel read Arabic names
+
+    before_id: int | None = None
+    while entries := _audit_page(filters, 1000, before_id):
+        before_id = entries[-1]["id"]
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        for e in entries:
+            row = [
+                _csv_time(e["timestamp"]),
+                *(e[c] for c in ("user", "role", "ip", "action", "target")),
+                _csv_detail(e["detail"]),
+                e["result"],
+            ]
+            writer.writerow([_csv_cell(cell) for cell in row])
+        yield buffer.getvalue()
+
+
+@router.get(
+    "/audit/export",
+    dependencies=[Depends(require_role(["admin"]))],
+    summary="Download the audit log as CSV",
+    description="Takes the same filters as the audit log. Times are in the server's time zone.",
+)
+def export_audit_log(filters: AuditFilter = Depends()):
+    name = f"audit-log-{datetime.date.today().isoformat()}.csv"
+    return StreamingResponse(
+        _audit_csv(filters),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

@@ -664,6 +664,8 @@ def auth(request: Request):
         role = resolve_role(request.headers, proxy_config, config_roles_set)
 
         success_response.headers["remote-role"] = role
+        # Black Star: for the audit log, which also needs it when access is denied
+        request.state.audit_user = (success_response.headers["remote-user"], role)
 
         deny_status = deny_response_for_media_uri(original_url, role, frigate_config)
         if deny_status is not None:
@@ -767,6 +769,8 @@ def auth(request: Request):
 
         success_response.headers["remote-user"] = user
         success_response.headers["remote-role"] = role
+        # Black Star: for the audit log, which also needs it when access is denied
+        request.state.audit_user = (success_response.headers["remote-user"], role)
 
         deny_status = deny_response_for_media_uri(original_url, role, frigate_config)
         if deny_status is not None:

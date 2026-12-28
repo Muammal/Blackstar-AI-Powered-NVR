@@ -44,6 +44,8 @@ COPY --from=web-build /work/web/dist/ /opt/frigate/web/
 
 # Backend: Black Star features, user-facing strings and the Birdseye logo.
 COPY frigate/ /opt/frigate/frigate/
+COPY migrations/ /opt/frigate/migrations/
+COPY docker/main/rootfs/usr/local/nginx/conf/auth_location.conf /usr/local/nginx/conf/
 RUN echo "VERSION = \"${BLACKSTAR_VERSION}-${BLACKSTAR_REVISION}\"" > /opt/frigate/frigate/version.py
 
 # Licence and third-party notices (the MIT notice must ship with every copy).

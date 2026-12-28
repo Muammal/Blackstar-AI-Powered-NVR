@@ -68,6 +68,8 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 
 **Platform**
 - Role-based users (admin / viewer, per-camera access), HTTPS, login rate limiting
+- **[Audit log](#audit-log)**: who signed in, watched footage or incidents, or changed people, users
+  or settings, with CSV export
 - HTTP API and MQTT for integration
 - Runs as Docker containers; installs offline from an image file
 
@@ -477,6 +479,7 @@ values as `{FRIGATE_...}`. **Every `{FRIGATE_...}` name in `config.yml` must hav
 | `NTFY_BASE_URL` | The same server on port 8080, e.g. `http://192.168.1.10:8080` |
 | `FRIGATE_NTFY_TOKEN` | Leave `change-me`; `./setup-ntfy.sh` fills it in |
 | `BLACKSTAR_SITE_NAME` | The name shown in system alerts |
+| `BLACKSTAR_AUDIT_DAYS` | Days to keep the [audit log](#audit-log) (365; `0` = forever) |
 | `BACKUP_DIR` | A NAS or second disk |
 
 In `config/config.yml`, set the address of the first camera, or remove the example camera and
@@ -808,7 +811,8 @@ Webhook / MQTT payload (`unauthorized_person`):
 
 Black Star API (admin only, under `https://<server>:8971/api/`): `GET /faces/access`,
 `PUT /faces/{name}/access` (`{"valid_from": unix, "valid_until": unix}`, both `null` = permanent),
-`GET /unauthorized/incidents`, `GET|DELETE /unauthorized/incidents/{id}`.
+`GET /unauthorized/incidents`, `GET|DELETE /unauthorized/incidents/{id}`,
+`GET /audit`, `GET /audit/export` (CSV).
 
 ---
 
@@ -840,10 +844,39 @@ attention, with cameras online, disk use and the last backup). Set `BLACKSTAR_SI
 `BLACKSTAR_WATCHDOG_DISK_WARN` in `.env`. It uses the same `FRIGATE_NTFY_TOKEN` as the NVR and
 reads `config/` and the storage folder read-only. Logs: `docker compose logs -f watchdog`.
 
+### Audit log
+
+Menu → **Audit log** (admins only) shows who did what, when, from which IP address, and whether it
+was done, denied or failed. Filter by user, type, result and date, or export the result as CSV.
+
+| Type | Recorded |
+|---|---|
+| Logins | Login (also failed ones) and logout |
+| Users | Added, deleted, role or password changed |
+| Face Library | Page opened, person or photo added, renamed, moved, deleted, access period changed, search by photo |
+| Incidents | List opened, incident viewed or deleted |
+| Footage | Recording watched, downloaded, exported or deleted; export opened or deleted; name changed on a tracked object |
+| System | Settings, cameras and streams changed, camera settings switched (e.g. recording off), restart |
+| Audit log | Opened or exported |
+
+- **Not recorded**: live view, camera movement (PTZ), snapshots, thumbnails and motion previews,
+  Explore searches, Chat questions, and changes made outside the web app (files on the server, MQTT).
+- Watching is stored once per user, camera and hour of footage, and again after a 10-minute break.
+- Passwords are never stored. A failed login with a user name that does not exist is stored without
+  the name, because people sometimes type their password there. Changed settings are listed by name,
+  without their values.
+- Nobody can change or delete entries in the web app. Someone with root access to the server can
+  still edit the database, so export the log regularly if you need proof against that.
+- Give every person their own account; a shared account makes the log useless.
+- Entries are kept for 365 days. Change `BLACKSTAR_AUDIT_DAYS` in `.env` (`0` = forever), then run
+  `docker compose up -d`. The log is part of the database, so backups include it, and restoring a
+  backup also takes the log back to that day.
+- On Docker Desktop (Windows) the IP address is Docker's own, not the visitor's.
+
 ### Backups
 
 Everything except video is backed up into one encrypted file (AES-256):
-`config/` (settings, the database with events and users, access periods), `.env`, `ntfy/` (guard
+`config/` (settings, the database with events, users and the audit log, access periods), `.env`, `ntfy/` (guard
 accounts) and, from the storage folder, `clips/faces/` (Face Library) and `clips/unauthorized/`
 (incidents). Recordings are not backed up; size the RAID for the retention period instead. The
 models (`config/model_cache/`) are not included; `./build.sh --models-only` downloads them again.
@@ -946,7 +979,7 @@ re-run them after merging a newer upstream release.
   their back to the camera, are not identified and are not flagged.
 - The face models download on first start (internet needed once, or copy the model cache).
 - **Languages**: the web app offers English and Arabic (menu → Languages). Live, Review, Explore,
-  Export, Face Library, Security, alerts and Chat are fully in Arabic; the Settings and
+  Export, Face Library, Security, Audit log, alerts and Chat are fully in Arabic; the Settings and
   configuration pages are still partly in English. The layout stays left-to-right. The Arabic
   text was machine-assisted: have a native speaker review it before handing over.
 - **Liveness check**: passive and single-camera; it does not stop masks or high-quality replays

@@ -16,7 +16,7 @@ from frigate.config import FrigateConfig
 from frigate.const import BASE_DIR, CACHE_DIR
 from frigate.debug_replay import DebugReplayManager
 from frigate.jobs.export import JobStatePublisher
-from frigate.models import Event, Recordings, ReviewSegment
+from frigate.models import AuditLog, Event, Recordings, ReviewSegment
 from frigate.review.types import SeverityEnum
 from frigate.test.const import TEST_DB, TEST_DB_CLEANUPS
 
@@ -44,7 +44,8 @@ class BaseTestHttp(unittest.TestCase):
         router.run()
         migrate_db.close()
         self.db = SqliteQueueDatabase(TEST_DB)
-        self.db.bind(models)
+        # every request can write to the audit log
+        self.db.bind([*models, AuditLog])
 
         # The export job manager broadcasts via JobStatePublisher on
         # enqueue/start/finish. There is no dispatcher process bound to

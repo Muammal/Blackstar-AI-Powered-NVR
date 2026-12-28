@@ -57,6 +57,7 @@ from frigate.jobs.export import reap_stale_exports
 from frigate.jobs.motion_search import stop_all_motion_search_jobs
 from frigate.log import _stop_logging
 from frigate.models import (
+    AuditLog,
     Event,
     Export,
     Previews,
@@ -272,6 +273,7 @@ class FrigateApp:
             load_vec_extension=True,
         )
         models = [
+            AuditLog,
             Event,
             Export,
             Previews,
