@@ -21,6 +21,7 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 # The Documentation page bundles these files from the repository root.
 COPY README.md THIRD_PARTY_NOTICES.md LICENSE /work/
+COPY docs/TECHNICAL.md /work/docs/
 COPY docs/screenshots/ /work/docs/screenshots/
 RUN npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \

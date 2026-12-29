@@ -67,7 +67,7 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
   (default 14 days, checked hourly)
 
 **Platform**
-- Role-based users (admin / viewer, per-camera access), HTTPS, login rate limiting
+- Role-based users (admin / viewer, per-camera access), HTTPS, optional login rate limiting
 - **[Audit log](#audit-log)**: who signed in, watched footage or incidents, or changed people, users
   or settings, with CSV export
 - HTTP API and MQTT for integration
@@ -147,6 +147,9 @@ blurred, and the names are fictional.*
 - Recording copies the camera's own H.264/H.265 stream, so it costs almost no CPU.
 - Detection runs on a lower-resolution **sub-stream**, and only where there is motion.
 - Face recognition runs only on detected people, and only while a face is visible.
+
+The technology stack, internal processes, every function, the data stored and the full API are in
+the [technical documentation](docs/TECHNICAL.md).
 
 ---
 

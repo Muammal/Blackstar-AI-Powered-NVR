@@ -12,6 +12,7 @@ frigate/version.py
 !migrations/**
 !docker/main/rootfs/usr/local/nginx/conf/auth_location.conf
 !docs/screenshots/**
+!docs/TECHNICAL.md
 !README.md
 !LICENSE
 !THIRD_PARTY_NOTICES.md

@@ -1,5 +1,6 @@
 /**
- * Black Star: turns the repository's README, third-party notices and licence
+ * Black Star: turns the repository's README, technical documentation,
+ * third-party notices and licence
  * into the pages of the in-app Documentation view.
  *
  * The README is split at its level-2 headings, one page per section. Every
@@ -26,12 +27,14 @@ export type Docs = {
   anchors: Record<string, string>;
 };
 
+export const TECHNICAL_SLUG = "technical-documentation";
 export const NOTICES_SLUG = "third-party-notices";
 export const LICENCE_SLUG = "licence-text";
 
 /** Repository files the README links to, mapped to their pages. */
 export const FILE_PAGES: Record<string, string> = {
   "README.md": "overview",
+  "docs/TECHNICAL.md": TECHNICAL_SLUG,
   "THIRD_PARTY_NOTICES.md": NOTICES_SLUG,
   LICENSE: LICENCE_SLUG,
 };
@@ -120,6 +123,7 @@ function tidy(lines: string[]): string {
 
 export function buildDocs(
   readme: string,
+  technical: string,
   notices: string,
   licence: string,
 ): Docs {
@@ -152,6 +156,16 @@ export function buildDocs(
       markdown: true,
     });
   }
+
+  const technicalLines = technical.replace(/\r\n/g, "\n").split("\n");
+  const technicalTitle = technicalLines.find((l) => /^#\s+/.test(l));
+  pages.push({
+    slug: TECHNICAL_SLUG,
+    title: "Technical documentation",
+    body: tidy(technicalLines.filter((l) => l !== technicalTitle)),
+    group: "reference",
+    markdown: true,
+  });
 
   const noticeLines = notices.replace(/\r\n/g, "\n").split("\n");
   const noticeTitle = noticeLines.find((l) => /^#\s+/.test(l));
@@ -242,9 +256,14 @@ export function resolveDocLink(
       : { kind: "none" };
   }
 
-  const page = FILE_PAGES[file.replace(/^\.\//, "")];
+  const page = FILE_PAGES[file.replace(/^(\.{1,2}\/)+/, "")];
 
   if (page) {
+    // the README is split into one page per section
+    if (page === "overview" && hash) {
+      return resolveDocLink(`#${hash}`, anchors);
+    }
+
     return { kind: "page", page, section: hash || undefined };
   }
 

@@ -17,10 +17,11 @@ import {
 
 // Bundled at build time, so the documentation works on offline servers.
 import readme from "../../../README.md?raw";
+import technical from "../../../docs/TECHNICAL.md?raw";
 import notices from "../../../THIRD_PARTY_NOTICES.md?raw";
 import licence from "../../../LICENSE?raw";
 
-const DOCS = buildDocs(readme, notices, licence);
+const DOCS = buildDocs(readme, technical, notices, licence);
 
 // README screenshots, bundled too; looked up by file name.
 const SCREENSHOTS: Record<string, string> = Object.fromEntries(

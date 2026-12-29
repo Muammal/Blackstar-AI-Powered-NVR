@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import readme from "../../../README.md?raw";
+import technical from "../../../docs/TECHNICAL.md?raw";
 import notices from "../../../THIRD_PARTY_NOTICES.md?raw";
 import licence from "../../../LICENSE?raw";
 import {
   LICENCE_SLUG,
   NOTICES_SLUG,
+  TECHNICAL_SLUG,
   buildDocs,
   headings,
   resolveDocLink,
@@ -35,13 +37,14 @@ describe("headings", () => {
 });
 
 describe("buildDocs with the shipped documents", () => {
-  const docs = buildDocs(readme, notices, licence);
+  const docs = buildDocs(readme, technical, notices, licence);
 
   it("makes one page per README section plus the reference pages", () => {
     const slugs = docs.pages.map((p) => p.slug);
     expect(docs.title).toBe("Black Star NVR");
     expect(slugs[0]).toBe("overview");
     expect(slugs).toContain("adding-cameras");
+    expect(slugs).toContain(TECHNICAL_SLUG);
     expect(slugs).toContain(NOTICES_SLUG);
     expect(slugs).toContain(LICENCE_SLUG);
     expect(slugs).not.toContain("contents");
@@ -66,6 +69,27 @@ describe("buildDocs with the shipped documents", () => {
         kind: "none",
       });
     }
+  });
+
+  it("resolves every link in the technical documentation", () => {
+    const links = [...technical.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+
+    expect(links.length).toBeGreaterThan(3);
+    for (const href of links) {
+      const link = resolveDocLink(href, docs.anchors);
+      expect(link, href).not.toEqual({ kind: "none" });
+
+      // its own "#" links must stay on its page, not land on a README heading
+      if (href.startsWith("#")) {
+        expect(link, href).toMatchObject({ page: TECHNICAL_SLUG });
+      }
+    }
+
+    expect(resolveDocLink("../README.md#audit-log", docs.anchors)).toEqual({
+      kind: "page",
+      page: "operations-updates-backup-logs",
+      section: "audit-log",
+    });
   });
 
   it("finds the page that holds a sub-heading", () => {
