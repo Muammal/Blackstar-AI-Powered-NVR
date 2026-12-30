@@ -340,6 +340,18 @@ async def set_npu_usages(config: FrigateConfig, all_stats: dict[str, Any]) -> No
         all_stats["npu_usages"] = stats
 
 
+# Black Star: seconds without a sign of life from the recognition process
+FACE_RECOGNITION_TIMEOUT = 120
+
+
+def face_recognition_state(metrics: DataProcessorMetrics, now: float) -> str:
+    """Black Star: health reported by the face processor, "stopped" if it went silent."""
+    checked = metrics.face_rec_checked.value
+    if checked and now - checked > FACE_RECOGNITION_TIMEOUT:
+        return "stopped"
+    return str(metrics.face_rec_state.value)
+
+
 def stats_snapshot(
     config: FrigateConfig,
     stats_tracking: StatsTrackingTypes,
@@ -418,6 +430,12 @@ def stats_snapshot(
 
     # Get metrics if available
     embeddings_metrics = stats_tracking.get("embeddings_metrics")
+
+    # Black Star: kept out of "embeddings", which holds numbers for the graphs
+    if embeddings_metrics and config.face_recognition.enabled:
+        stats["face_recognition"] = {
+            "state": face_recognition_state(embeddings_metrics, time.time())
+        }
 
     if embeddings_metrics:
         # Add metrics based on what's enabled

@@ -230,6 +230,26 @@ Runs in the embeddings process. The code is in `frigate/data_processing/real_tim
 7. **Access check** (**Black Star**). The person's access period decides whether they are
    authorized.
 
+### Is recognition running?
+
+**Black Star.** `FaceRealTimeProcessor.heartbeat()` runs on every loop of the embeddings process,
+also when no camera delivers pictures. Every 10 seconds it reports one state, which
+`GET /api/stats` returns as `face_recognition.state` while face recognition is switched on:
+
+| State | Meaning | Alert |
+|---|---|---|
+| `ok` | The models and the Face Library are loaded, and the face model passed its last self-test (once a minute) | no |
+| `empty` | Nobody is enrolled | no, but the daily report says so |
+| `starting` | The process started less than 30 seconds ago, or has not finished starting | yes |
+| `loading` | The Face Library is not loaded yet, or loading it failed and is tried again | yes |
+| `no_model` | A model file is missing or could not be loaded | yes |
+| `failing` | The self-test failed, or 3 faces in a row could not be processed | yes |
+| `stopped` | No report for 2 minutes: the process hangs or is gone | yes |
+
+After 2 failed self-tests in a row the process ends itself and is started again, which loads the
+model afresh. The watchdog container sends the alert once a problem has lasted 3 minutes, and the
+status bar of the web app shows it too.
+
 ### When an alert is raised
 
 The rules are in `unauthorized.py`, which does no file or network access, so they can be tested
@@ -355,7 +375,7 @@ OpenAI, Azure OpenAI and Gemini are supported too, but **those send images to th
 | System metrics | Load, detector speed, storage per camera, GPU use | System |
 | Logs | NVR, go2rtc and nginx | Logs |
 | Debug replay | Runs recorded footage through detection again, to tune settings | from Review or Export |
-| Health alerts | **Black Star.** `blackstar-watchdog` reports outages to phones, plus a daily report | `.env` |
+| Health alerts | **Black Star.** `blackstar-watchdog` reports outages, also of face recognition, to phones, plus a daily report | `.env` |
 | Encrypted backups | **Black Star.** `deploy/backup.sh` and `deploy/restore.sh`, AES-256 | command line |
 | Built-in documentation | **Black Star.** Searchable, works offline | Documentation |
 

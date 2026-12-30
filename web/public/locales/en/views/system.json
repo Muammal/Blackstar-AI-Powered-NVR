@@ -235,6 +235,8 @@
     "reindexingEmbeddings": "Reindexing embeddings ({{processed}}% complete)",
     "reindexEmbeddingsFailed": "Reindexing embeddings failed, check the logs",
     "cameraIsOffline": "{{camera}} is offline",
+    "faceRecognitionDown": "Face recognition is not working",
+    "faceRecognitionLoading": "Face recognition is still loading",
     "detectIsSlow": "{{detect}} is slow ({{speed}} ms)",
     "detectIsVerySlow": "{{detect}} is very slow ({{speed}} ms)",
     "shmTooLow": "/dev/shm allocation ({{total}} MB) should be increased to at least {{min}} MB.",

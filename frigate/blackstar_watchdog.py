@@ -9,7 +9,8 @@ site's ntfy server when something stays wrong for longer than a grace period:
 - an enabled camera sends no video;
 - a camera that records 24/7 has written no recording for several minutes;
 - the recordings disk or the config disk is nearly full;
-- the GPU is no longer visible.
+- the GPU is no longer visible;
+- face recognition does not work, although the cameras do.
 
 It sends one alert when a problem starts and one when it clears, plus an optional daily
 "all OK" report that proves the alert path itself works. Settings come from environment
@@ -36,8 +37,32 @@ logger = logging.getLogger("blackstar.watchdog")
 
 RECORDINGS_DIR = "/media/frigate/recordings"
 BACKUP_MARKER = "/config/.last-backup"  # written by deploy/backup.sh
-UNKNOWN_WITHOUT_NVR = ("camera:", "recording:", "gpu")
+UNKNOWN_WITHOUT_NVR = ("camera:", "recording:", "gpu", "face")
 CONFIG_DIR = "/config"
+
+# Health of face recognition as reported by the NVR -> what is wrong, what to do
+FACE_PROBLEMS = {
+    "stopped": (
+        "The recognition service does not answer.",
+        "Restart the NVR and check its log.",
+    ),
+    "starting": (
+        "The recognition service has not finished starting.",
+        "Check the NVR log.",
+    ),
+    "no_model": (
+        "A face model file is missing or could not be loaded.",
+        "Check config/model_cache, the internet connection and the NVR log.",
+    ),
+    "loading": (
+        "The Face Library is not loaded.",
+        "Check the free GPU memory (nvidia-smi) and the NVR log.",
+    ),
+    "failing": (
+        "The face model gives errors.",
+        "Check the graphics card (nvidia-smi), then restart the NVR.",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -150,6 +175,11 @@ def disk_usage_percent(path: str) -> float | None:
     return 100.0 * usage.used / usage.total if usage.total else None
 
 
+def face_state(stats: dict[str, Any]) -> str | None:
+    """Health of face recognition, or None if it is switched off or not reported."""
+    return (stats.get("face_recognition") or {}).get("state")
+
+
 def check_system(
     stats: dict[str, Any] | None,
     config: dict[str, Any] | None,
@@ -213,6 +243,19 @@ def check_system(
                     "The NVR cannot read the graphics card. Video decoding and face "
                     "recognition may be slow or stopped. Check the NVIDIA driver "
                     "(nvidia-smi) and restart the NVR.",
+                )
+            )
+
+        state = face_state(stats)
+        if state is not None and state not in ("ok", "empty"):
+            reason, action = FACE_PROBLEMS.get(state, (f"State: {state}.", ""))
+            issues.append(
+                Issue(
+                    "face",
+                    "Face recognition not working",
+                    f"{reason} Nobody is recognized and there are no alerts about "
+                    f"unauthorized persons. {action}".strip(),
+                    priority=5,
                 )
             )
 
@@ -335,6 +378,16 @@ def daily_report_text(
     parts = [f"Cameras online: {len(online)} of {len(enabled)}."]
     if disk is not None:
         parts.append(f"Recordings disk {disk:.0f}% full.")
+    face = face_state(stats)
+    if face == "ok":
+        parts.append("Face recognition works.")
+    elif face == "empty":
+        parts.append(
+            "Nobody is enrolled in the Face Library, so there are no alerts about "
+            "unauthorized persons."
+        )
+    elif face is not None:
+        parts.append("Face recognition does not work.")
     age = backup_age(time.time() if now is None else now)
     parts.append(
         "Backups: not set up."

@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import MagicMock, patch
@@ -104,6 +105,74 @@ class TestFaceLibraryBuild(unittest.TestCase):
             self.assertIsNone(rec.finish_build())
             self.assertIsNone(rec.finish_build())
         self.assertEqual(len(logs.output), 1)
+
+    def health_until(self, rec, state, seconds=5.0):
+        end = time.monotonic() + seconds
+        while rec.health() != state and time.monotonic() < end:
+            time.sleep(0.01)
+        return rec.health()
+
+    def test_a_photo_added_during_the_build_is_not_left_out(self):
+        for cls in (face_model.AuraFaceRecognizer, face_model.FaceNetRecognizer):
+            rec = self.recognizer(cls)
+            started, go_on = threading.Event(), threading.Event()
+
+            def slow_embedder(_):
+                started.set()
+                go_on.wait(5)
+                return [np.ones(4, np.float32)]
+
+            rec.face_embedder = slow_embedder
+            rec.build()
+            self.assertTrue(started.wait(5))
+            folder = os.path.join(face_model.FACE_DIR, cls.__name__)
+            os.makedirs(folder)
+            cv2.imwrite(os.path.join(folder, "1.png"), np.zeros((8, 8, 3), np.uint8))
+            rec.clear()  # what enrolling does
+            go_on.set()
+            self.assertEqual(self.health_until(rec, "ok"), "ok")
+            self.assertIn(cls.__name__, rec.mean_embs)
+
+    def test_health_loads_the_library_without_any_face(self):
+        for cls in (face_model.AuraFaceRecognizer, face_model.FaceNetRecognizer):
+            rec = self.recognizer(cls)
+            self.assertEqual(rec.health(), "loading")
+            self.assertEqual(self.health_until(rec, "ok"), "ok")
+            self.assertEqual(set(rec.mean_embs), {"Amal", "Basim"})
+
+    def test_health_problems(self):
+        rec = self.recognizer(face_model.AuraFaceRecognizer)
+        rec.face_embedder = None
+        self.assertEqual(rec.health(), "no_model")
+
+        rec = self.recognizer(face_model.AuraFaceRecognizer)
+        rec.landmark_detector = None
+        with patch.object(face_model, "MODEL_CACHE_DIR", "/does/not/exist"):
+            self.assertEqual(rec.health(), "no_model")
+
+        self.embedder.side_effect = RuntimeError("CUDA out of memory")
+        rec = self.recognizer(face_model.AuraFaceRecognizer)
+        with self.assertLogs(face_model.logger, "ERROR"):
+            self.assertEqual(self.health_until(rec, "ok", seconds=0.5), "loading")
+
+    def test_nobody_enrolled_is_not_a_fault(self):
+        rec = self.recognizer(face_model.AuraFaceRecognizer)
+        with tempfile.TemporaryDirectory() as empty:
+            os.makedirs(os.path.join(empty, "train"))
+            open(os.path.join(empty, "train", "1.webp"), "wb").close()
+            os.makedirs(os.path.join(empty, "Amal"))  # no photo left
+            with patch.object(face_model, "FACE_DIR", empty):
+                self.assertEqual(rec.health(), "empty")
+        with patch.object(face_model, "FACE_DIR", "/does/not/exist"):
+            self.assertEqual(rec.health(), "empty")
+        self.embedder.assert_not_called()
+
+    def test_self_test(self):
+        rec = self.recognizer(face_model.AuraFaceRecognizer)
+        self.assertTrue(rec.self_test())
+        for bad in (np.zeros(4), np.full(4, np.nan)):
+            rec.face_embedder = MagicMock(return_value=[bad.astype(np.float32)])
+            self.assertFalse(rec.self_test())
 
 
 if __name__ == "__main__":

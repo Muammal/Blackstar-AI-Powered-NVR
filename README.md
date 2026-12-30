@@ -868,6 +868,8 @@ topic when something has been wrong for 3 minutes, and again when it is resolved
 
 - the NVR not responding (priority 5);
 - a camera offline, or a 24/7 camera that has stopped writing recordings (priority 5);
+- **face recognition not working** although the cameras are fine: a model or the Face Library is
+  not loaded, the model gives errors, or the recognition service has stopped (priority 5);
 - the GPU no longer reported;
 - the recordings or config disk at 90 % (warning) or 97 % (critical);
 - the last backup older than 36 hours (once backups are set up).
@@ -877,6 +879,13 @@ attention, with cameras online, disk use and the last backup). Set `BLACKSTAR_SI
 (prefixes every title), `BLACKSTAR_WATCHDOG_DAILY_REPORT` (`HH:MM`, or `off`) and
 `BLACKSTAR_WATCHDOG_DISK_WARN` in `.env`. It uses the same `FRIGATE_NTFY_TOKEN` as the NVR and
 reads `config/` and the storage folder read-only. Logs: `docker compose logs -f watchdog`.
+
+Face recognition checks itself every 10 seconds, and once a minute runs the face model on a test
+pattern. If the model gives errors twice in a row, the recognition service restarts itself; the
+alert is sent only if that does not help. The status bar of the web app shows the same problem.
+The check proves that recognition runs, not that it recognises people correctly: that depends on
+the cameras and photos (see [Known limitations](#known-limitations)). While **nobody is enrolled**
+there are no alerts about unauthorized persons either; the daily report says so.
 
 ### Audit log
 
@@ -972,6 +981,7 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 | `Bus error` in the log | Increase `BLACKSTAR_SHM_SIZE` (see sizing). |
 | Camera shows "No frames" | Test the URL with `ffprobe rtsp://...`; check credentials and that the server reaches the camera. |
 | `could not select device driver "nvidia"` | NVIDIA Container Toolkit not installed or configured ([Linux setup](#linux-setup-ubuntu), step 2). |
+| "Face recognition is not working" (status bar or phone alert) | `docker compose logs blackstar-nvr \| grep -i "face recognition"` shows the reason. Usual causes: a missing file in `config/model_cache/facedet`, too little GPU memory (`nvidia-smi`) or a changed NVIDIA driver (restart the server). |
 | Faces never recognised | Face too small (move the camera closer or zoom in), backlight, or enrolled with too few angles: re-run the guided scan. |
 | Too many "Unauthorized" alerts | Raise `min_unknown_faces`, make sure staff are enrolled with the guided scan, or lower `recognition_threshold` slightly (e.g. 0.85). |
 | No phone notification | `docker logs blackstar-nvr \| grep ntfy`; check `FRIGATE_NTFY_TOKEN`, that the phone reaches `NTFY_BASE_URL`, and the subscription to `security-alerts`. |

@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from frigate.blackstar_watchdog import (
+    FACE_PROBLEMS,
+    UNKNOWN_WITHOUT_NVR,
     AlertState,
     Issue,
     Settings,
@@ -117,6 +119,28 @@ class TestChecks(unittest.TestCase):
         stats["gpu_usages"] = {"nvidia-gpu": {"vendor": "nvidia", "gpu": "", "mem": ""}}
         issues = self.check(stats, {"cameras": {"door": camera()}})
         self.assertEqual([i.key for i in issues], ["gpu"])
+
+    def test_face_recognition(self):
+        config = {"cameras": {"door": camera()}}
+        for state in (None, "ok", "empty"):  # None: switched off
+            stats = stats_for(door=5)
+            if state:
+                stats["face_recognition"] = {"state": state}
+            self.assertEqual(self.check(stats, config), [], state)
+        for state in (*FACE_PROBLEMS, "something new"):
+            stats["face_recognition"] = {"state": state}
+            issues = self.check(stats, config)
+            self.assertEqual([i.key for i in issues], ["face"], state)
+            self.assertEqual(issues[0].priority, 5)
+            self.assertIn("Nobody is recognized", issues[0].message)
+
+    def test_face_recognition_is_unknown_while_the_nvr_is_down(self):
+        state = AlertState(grace=0)
+        face = Issue("face", "Face recognition not working", "...")
+        self.assertEqual(len(state.update([face], NOW)), 1)
+        down = self.check(None, None)
+        sent = state.update(down, NOW + 60, UNKNOWN_WITHOUT_NVR)
+        self.assertEqual([m.title for m in sent], ["NVR not responding"])
 
     def test_disk_thresholds(self):
         config = {"cameras": {}}
@@ -264,6 +288,19 @@ class TestDailyReport(unittest.TestCase):
         self.assertEqual(msg.title, "Daily check: attention needed")
         self.assertIn("0 of 1", msg.message)
         self.assertIn("Camera offline: door", msg.message)
+
+    def test_face_recognition_line(self):
+        config = {"cameras": {"door": camera()}}
+        for state, text in (
+            ("ok", "Face recognition works."),
+            ("empty", "Nobody is enrolled"),
+            ("loading", "Face recognition does not work."),
+        ):
+            stats = {**stats_for(door=5), "face_recognition": {"state": state}}
+            msg = daily_report_text(stats, config, [], no_disk, no_backup, NOW)
+            self.assertIn(text, msg.message)
+        msg = daily_report_text(stats_for(door=5), config, [], no_disk, no_backup, NOW)
+        self.assertNotIn("recognition", msg.message)
 
     def test_nvr_down(self):
         msg = daily_report_text(None, None, [], no_disk)

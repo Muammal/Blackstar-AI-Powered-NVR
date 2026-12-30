@@ -44,7 +44,8 @@ services:
     env_file: .env
 
   # Health watchdog: phone alert when a camera goes offline, 24/7 recording stops, a disk
-  # fills up, the GPU disappears or the NVR stops answering, plus a daily "all OK" report.
+  # fills up, the GPU disappears, face recognition stops working or the NVR stops answering,
+  # plus a daily "all OK" report.
   # Same image, own process, read-only access; uses the NVR's internal API on this network.
   watchdog:
     container_name: blackstar-watchdog

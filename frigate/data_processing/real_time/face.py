@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import shutil
+import time
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,16 @@ logger = logging.getLogger(__name__)
 MAX_DETECTION_HEIGHT = 1080
 MAX_FACES_ATTEMPTS_AFTER_REC = 6
 MAX_FACE_ATTEMPTS = 12
+
+# Black Star: how often recognition reports its health, and runs the model for it
+HEARTBEAT_SECONDS = 10
+SELF_TEST_SECONDS = 60
+# "starting" at first, so a process that keeps crashing never counts as healthy
+HEALTH_WARMUP_SECONDS = 30
+# faces in a row that could not be processed, before it counts as failing
+MAX_FAILED_FACES = 3
+# failed self-tests in a row, before the process is restarted to load the model again
+MAX_FAILED_SELF_TESTS = 2
 
 
 class FaceRealTimeProcessor(RealTimeProcessorApi):
@@ -102,6 +113,14 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
         self.recognizer = create_face_recognizer(self.config)
 
         self.recognizer.build()
+
+        # Black Star: health for the watchdog and the status bar (heartbeat)
+        self.health_state = "starting"
+        self.failed_faces = 0
+        self.failed_self_tests = 0
+        self.started = time.monotonic()
+        self.next_heartbeat = 0.0
+        self.next_self_test = 0.0
 
         # Black Star: liveness check (photo / screen attacks), loaded on first use
         self.liveness_model: LivenessModel | None = None
@@ -327,7 +346,15 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             logger.debug(f"Empty face crop for {id}")
             return
 
-        res = self.recognizer.classify(face_frame)
+        # Black Star: one bad face must not end the process; heartbeat() restarts it
+        # if the model itself is broken
+        try:
+            res = self.recognizer.classify(face_frame)
+            self.failed_faces = 0
+        except Exception as e:
+            self.failed_faces += 1
+            logger.error(f"Face recognition failed for {id}: {e}")
+            return
 
         if not res:
             logger.debug(f"Face recognizer returned no result for {id}")
@@ -574,6 +601,57 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             f"mean {self.liveness.mean(object_id):.2f}, {verdict.value}"
         )
         return verdict
+
+    def heartbeat(self) -> None:
+        """Black Star: report whether faces can be recognized right now.
+
+        Recognition returns nothing when its models or the Face Library are not
+        loaded, so without this nobody would notice that it has stopped. Raises
+        if the model stays broken: the process then ends and is started again.
+        """
+        now = time.monotonic()
+        if now < self.next_heartbeat:
+            return
+        self.next_heartbeat = now + HEARTBEAT_SECONDS
+
+        try:
+            state = self.__health(now)
+        except Exception as e:
+            logger.error(f"Face recognition self-test failed: {e}")
+            state = "failing"
+
+        if state != self.health_state:
+            (logger.info if state in ("ok", "empty") else logger.warning)(
+                f"Face recognition health: {state} (was {self.health_state})"
+            )
+            self.health_state = state
+
+        self.metrics.face_rec_state.value = state
+        self.metrics.face_rec_checked.value = time.time()
+
+        if self.failed_self_tests >= MAX_FAILED_SELF_TESTS:
+            raise RuntimeError("The face model is broken, restarting recognition")
+
+    def __health(self, now: float) -> str:
+        if self.requires_face_detection and self.face_detector is None:
+            return "no_model"
+
+        state = self.recognizer.health()
+
+        if state == "ok":
+            if now >= self.next_self_test:
+                self.next_self_test = now + SELF_TEST_SECONDS
+                self.failed_self_tests += 1  # unless it gets through the next line
+                if self.recognizer.self_test():
+                    self.failed_self_tests = 0
+
+            if self.failed_self_tests or self.failed_faces >= MAX_FAILED_FACES:
+                return "failing"
+
+        if now - self.started < HEALTH_WARMUP_SECONDS:
+            return "starting"
+
+        return state
 
     def expire_object(self, object_id: str, camera: str) -> None:
         self.unauthorized.forget(object_id)

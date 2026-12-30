@@ -77,6 +77,8 @@ class FaceRecognizer(ABC):
     build_retry_after: float = 0.0
     build_started: float = 0.0
     build_slow_logged: bool = False
+    # photos were added or removed while a build was running
+    library_changed: bool = False
 
     def start_build(self, embedder: Any) -> None:
         """Embed every enrolled photo in the background."""
@@ -88,6 +90,7 @@ class FaceRecognizer(ABC):
         self.model_builder_queue: queue.Queue | None = result
         self.build_started = time.monotonic()
         self.build_slow_logged = False
+        self.library_changed = False
 
         def build_model() -> None:
             try:
@@ -153,7 +156,40 @@ class FaceRecognizer(ABC):
             )
             return None
 
+        if self.library_changed:  # out of date already: the next call starts again
+            return None
+
         return result  # type: ignore[no-any-return]
+
+    def health(self) -> str:
+        """Black Star: "ok" if faces can be recognized, "empty" if nobody is
+        enrolled, else what is wrong: "no_model" or "loading".
+
+        Also continues loading the Face Library, which otherwise waits for a face.
+        """
+        if not self.landmark_detector:
+            self.init_landmark_detector()
+
+        if not self.landmark_detector or getattr(self, "face_embedder", None) is None:
+            return "no_model"
+
+        if not getattr(self, "mean_embs", None):
+            if not library_has_photos():
+                return "empty"
+
+            self.build()
+
+            if not getattr(self, "mean_embs", None):
+                return "loading"
+
+        return "ok"
+
+    def self_test(self) -> bool:
+        """Black Star: run the face model once on a test pattern."""
+        ramp = np.linspace(0, 255, 112, dtype=np.uint8)
+        pattern = np.dstack([np.tile(ramp, (112, 1))] * 3)
+        embedding = np.asarray(self.face_embedder([pattern])[0])  # type: ignore[attr-defined]
+        return bool(np.isfinite(embedding).all() and np.any(embedding))
 
     @redirect_output_to_logger(logger, logging.DEBUG)  # type: ignore[misc]
     def init_landmark_detector(self) -> None:
@@ -250,6 +286,17 @@ class FaceRecognizer(ABC):
             return 0.0
 
 
+def library_has_photos() -> bool:
+    """Black Star: True if at least one person is enrolled with a photo."""
+    try:
+        return any(
+            entry.is_dir() and entry.name != "train" and any(os.scandir(entry.path))
+            for entry in os.scandir(FACE_DIR)
+        )
+    except FileNotFoundError:
+        return False
+
+
 def build_class_mean(
     embs: list[np.ndarray],
     trim: float = 0.15,
@@ -344,6 +391,7 @@ class FaceNetRecognizer(FaceRecognizer):
 
     def clear(self) -> None:
         self.mean_embs = {}
+        self.library_changed = True
 
     def run_build_task(self) -> None:
         self.start_build(self.face_embedder)
@@ -430,6 +478,7 @@ class OnnxFaceRecognizer(FaceRecognizer):
 
     def clear(self) -> None:
         self.mean_embs = {}
+        self.library_changed = True
 
     def run_build_task(self) -> None:
         if self.face_embedder is None:

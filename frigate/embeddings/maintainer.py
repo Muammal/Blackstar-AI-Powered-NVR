@@ -338,6 +338,9 @@ class EmbeddingMaintainer(threading.Thread):
             self._process_finalized()
             self._process_event_metadata()
 
+            for processor in self.realtime_processors:
+                processor.heartbeat()
+
         # Shutdown deferred processors
         for processor in self.realtime_processors:
             processor.shutdown()
@@ -740,7 +743,9 @@ class EmbeddingMaintainer(threading.Thread):
 
     def _process_frame_updates(self) -> None:
         """Process event updates"""
-        (topic, data) = self.detection_subscriber.check_for_update()
+        # Black Star: without the timeout, everything else here (enrolling faces, the
+        # health check) would wait for as long as no camera delivers pictures
+        (topic, data) = self.detection_subscriber.check_for_update(timeout=1)
 
         if topic is None:
             return

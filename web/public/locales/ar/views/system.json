@@ -151,6 +151,8 @@
     "reindexingEmbeddings": "جارٍ إعادة فهرسة البصمات ({{processed}}% مكتمل)",
     "reindexEmbeddingsFailed": "فشلت إعادة فهرسة البصمات، راجع السجلات",
     "cameraIsOffline": "{{camera}} غير متصلة",
+    "faceRecognitionDown": "التعرّف على الوجوه لا يعمل",
+    "faceRecognitionLoading": "جارٍ تحميل التعرّف على الوجوه",
     "shmTooLow": "يجب زيادة مساحة ‎/dev/shm‎ ({{total}} م.بايت) إلى {{min}} م.بايت على الأقل.",
     "debugReplayActive": "جلسة إعادة تشغيل للتصحيح نشطة"
   }

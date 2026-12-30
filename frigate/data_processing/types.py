@@ -18,6 +18,8 @@ class DataProcessorMetrics:
     text_embeddings_eps: ValueProxy[float]
     face_rec_speed: ValueProxy[float]
     face_rec_fps: ValueProxy[float]
+    face_rec_state: ValueProxy[str]  # Black Star: see FaceRealTimeProcessor.heartbeat
+    face_rec_checked: ValueProxy[float]
     alpr_speed: ValueProxy[float]
     alpr_pps: ValueProxy[float]
     yolov9_lpr_speed: ValueProxy[float]
@@ -36,6 +38,8 @@ class DataProcessorMetrics:
         self.text_embeddings_eps = manager.Value("d", 0.0)
         self.face_rec_speed = manager.Value("d", 0.0)
         self.face_rec_fps = manager.Value("d", 0.0)
+        self.face_rec_state = manager.Value("u", "starting")
+        self.face_rec_checked = manager.Value("d", 0.0)
         self.alpr_speed = manager.Value("d", 0.0)
         self.alpr_pps = manager.Value("d", 0.0)
         self.yolov9_lpr_speed = manager.Value("d", 0.0)

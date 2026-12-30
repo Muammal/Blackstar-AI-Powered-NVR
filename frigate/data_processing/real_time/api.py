@@ -91,6 +91,14 @@ class RealTimeProcessorApi(ABC):
         """
         return []
 
+    def heartbeat(self) -> None:
+        """Black Star: called on every maintainer loop, also without any frames.
+
+        Must return quickly. An exception ends the process, which is then started
+        again. Default is a no-op.
+        """
+        pass
+
     def shutdown(self) -> None:
         """Stop any background work and release resources.
 

@@ -104,6 +104,22 @@ export default function useStats(stats: FrigateStats | undefined) {
       }
     });
 
+    // Black Star: recognition can stop while every camera still works
+    const faceState = memoizedStats.face_recognition?.state;
+
+    if (faceState && !["ok", "empty"].includes(faceState)) {
+      const loading = faceState == "starting" || faceState == "loading";
+      problems.push({
+        text: t(
+          loading
+            ? "stats.faceRecognitionLoading"
+            : "stats.faceRecognitionDown",
+        ),
+        color: loading ? "text-orange-400" : "text-danger",
+        relevantLink: "/system#enrichments",
+      });
+    }
+
     // check camera cpu usages
     Object.entries(memoizedStats["cameras"]).forEach(([name, cam]) => {
       // Skip replay cameras

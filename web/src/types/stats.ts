@@ -3,6 +3,7 @@ export interface FrigateStats {
   cpu_usages: { [pid: string]: CpuStats };
   detectors: { [detectorKey: string]: DetectorStats };
   embeddings?: EmbeddingsStats;
+  face_recognition?: { state: string }; // Black Star: absent when switched off
   gpu_usages?: { [gpuKey: string]: GpuStats };
   npu_usages?: { [npuKey: string]: NpuStats };
   processes: { [processKey: string]: ExtraProcessStats };
