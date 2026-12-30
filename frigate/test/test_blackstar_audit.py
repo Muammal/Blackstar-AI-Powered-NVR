@@ -98,6 +98,32 @@ class TestSessions(AuditTestCase):
         self.assertEqual(codes, [401] * 2 + [429] * 8)
         self.assertEqual(len(self.entries()), 3)
 
+    def test_starter_configuration_login_limit(self):
+        from frigate.api.auth import rateLimiter
+
+        limiter.enabled = True
+        limiter.reset()
+        self.addCleanup(limiter.reset)
+        self.addCleanup(rateLimiter.set_limit, rateLimiter.get_limit())
+        # the rule in deploy/config/config.yml.example
+        rateLimiter.set_limit("5/minute;20/hour")
+
+        def login(password, forwarded_for):
+            return self.client.post(
+                "/login",
+                json={"user": "guard1", "password": password},
+                headers={"x-forwarded-for": forwarded_for},
+            ).status_code
+
+        self.assertEqual(
+            [login("wrong", "10.0.0.7") for _ in range(6)], [401] * 5 + [429]
+        )
+        # blocked with the right password too, and a forged first hop does not help
+        self.assertEqual(login(PASSWORD, "10.0.0.7"), 429)
+        self.assertEqual(login(PASSWORD, "1.2.3.4, 10.0.0.7"), 429)
+        # other addresses are not affected
+        self.assertEqual(login(PASSWORD, "10.0.0.8"), 200)
+
 
 class TestChanges(AuditTestCase):
     def test_user_changes_never_store_passwords(self):

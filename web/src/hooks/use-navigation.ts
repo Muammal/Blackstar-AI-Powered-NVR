@@ -91,7 +91,7 @@ export default function useNavigation(
           icon: LuShieldAlert,
           title: "menu.security",
           url: "/security",
-          enabled: !!config?.face_recognition.enabled && isAdmin,
+          enabled: !!config?.face_recognition.enabled,
         },
         {
           id: ID_CLASSIFICATION,

@@ -5,6 +5,12 @@
 mqtt:
   enabled: false # set true and add host/user/password to publish events to MQTT
 
+# Sign-in attempts allowed from one IP address, against password guessing. Successful sign-ins
+# count too. Over the limit, that address waits: a minute, or up to an hour after 20 attempts.
+# Restarting the NVR clears it. See README "Security and privacy".
+auth:
+  failed_login_rate_limit: "5/minute;20/hour"
+
 # Object detection. OpenVINO on the CPU works on any x86 server out of the box
 # (about 10 ms per frame on a current Core i7). See README "Sizing" for GPU options.
 detectors:

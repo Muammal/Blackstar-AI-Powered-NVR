@@ -1,7 +1,8 @@
 """Black Star API: face access periods, unauthorized-person incidents and the
 audit log.
 
-All routes are admin-only (the app-wide default)."""
+Routes are admin-only (the app-wide default), except for incidents: everybody
+sees and handles those of the cameras they have access to."""
 
 import csv
 import datetime
@@ -10,25 +11,32 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Iterator
-from typing import Any, Literal
+from collections.abc import Callable, Iterator
+from typing import Annotated, Any, Literal
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
-from frigate.api.auth import require_role
+from frigate.api.auth import allow_any_authenticated, require_role
 from frigate.blackstar_audit import CATEGORIES, retain_days
 from frigate.const import FACE_DIR
 from frigate.data_processing.common.face.access import (
     FaceAccessStore,
     access_status,
 )
-from frigate.data_processing.common.face.incidents import IncidentStore
+from frigate.data_processing.common.face.incidents import (
+    MAX_LOG,
+    STATUS_HANDLED,
+    IncidentLogFull,
+    IncidentStore,
+    is_open,
+    limit_to_cameras,
+)
 from frigate.data_processing.common.face.pose import FacePoseAnalyzer
-from frigate.models import AuditLog
+from frigate.models import AuditLog, User
 from frigate.util.path import sanitize_path_component
 
 logger = logging.getLogger(__name__)
@@ -135,33 +143,198 @@ def analyze_enroll_frame(file: UploadFile):
     return JSONResponse(content={"success": True, **result})
 
 
+NoteText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
+
+
+class IncidentStatusBody(BaseModel):
+    status: Literal["new", "in_progress", "handled"]
+    # confirmed: really unauthorized; authorized: allowed to be there;
+    # mistake: the system was wrong
+    outcome: Literal["confirmed", "authorized", "mistake"] | None = None
+    note: NoteText | None = None
+
+
+class IncidentNoteBody(BaseModel):
+    text: NoteText
+
+
+class IncidentKeepBody(BaseModel):
+    keep: bool
+
+
+def incident_cameras(request: Request) -> set[str] | None:
+    """Cameras whose incidents this user may see; None means all, also ones that
+    are no longer in the configuration."""
+    role = request.headers.get("remote-role", "")
+    if role == "admin":
+        return None
+    roles = request.app.frigate_config.auth.roles
+    if role in roles and not roles[role]:
+        return None
+    return set(
+        User.get_allowed_cameras(role, roles, set(request.app.frigate_config.cameras))
+    )
+
+
+IncidentCameras = Annotated[set[str] | None, Depends(incident_cameras)]
+
+
+def visible_incident(incident_id: str, cameras: IncidentCameras) -> dict[str, Any]:
+    incident = incident_store.get(incident_id)
+    if incident is None:
+        raise HTTPException(status_code=404, detail="Incident not found.")
+    if cameras is not None:
+        incident = limit_to_cameras(incident, cameras)
+        if incident is None:
+            raise HTTPException(
+                status_code=403, detail="Access denied to this incident's cameras."
+            )
+    return incident
+
+
+VisibleIncident = Annotated[dict[str, Any], Depends(visible_incident)]
+
+
+def _change_incident(
+    incident_id: str, cameras: set[str] | None, change: Callable[[], None]
+) -> JSONResponse:
+    try:
+        change()
+    except IncidentLogFull:
+        raise HTTPException(
+            status_code=409, detail=f"An incident can have {MAX_LOG} entries at most."
+        ) from None
+    except FileNotFoundError:  # deleted in the meantime
+        raise HTTPException(status_code=404, detail="Incident not found.") from None
+    return JSONResponse(content=visible_incident(incident_id, cameras))
+
+
 @router.get(
     "/unauthorized/incidents",
+    dependencies=[Depends(allow_any_authenticated())],
     summary="List unauthorized-person incidents",
-    description="Most recent first. Each incident groups the sightings of one unauthorized person across cameras, with tracking photos.",
+    description="Most recent first. Each incident groups the sightings of one unauthorized person across cameras, with tracking photos and how it was handled. Users limited to some cameras only get what those cameras saw. `view` selects incidents that still need attention, handled ones, or ones marked to be kept.",
 )
-def list_incidents(limit: int = 50):
-    return JSONResponse(content=incident_store.list(limit=max(1, min(limit, 500))))
+def list_incidents(
+    cameras: IncidentCameras,
+    limit: int = 50,
+    view: Literal["open", "handled", "kept"] | None = None,
+):
+    incidents = incident_store.list(limit=None)
+    if view == "kept":
+        incidents = [i for i in incidents if i["handling"]["keep"]]
+    elif view:
+        incidents = [i for i in incidents if is_open(i) == (view == "open")]
+    if cameras is not None:
+        limited = (limit_to_cameras(i, cameras) for i in incidents)
+        incidents = [i for i in limited if i]
+    return JSONResponse(content=incidents[: max(1, min(limit, 500))])
 
 
 @router.get(
     "/unauthorized/incidents/{incident_id}",
+    dependencies=[Depends(allow_any_authenticated())],
     summary="Get one unauthorized-person incident",
 )
-def get_incident(incident_id: str):
-    incident = incident_store.get(incident_id)
-    if incident is None:
-        return JSONResponse(
-            status_code=404, content={"success": False, "message": "Not found."}
-        )
+def get_incident(incident: VisibleIncident):
     return JSONResponse(content=incident)
+
+
+@router.put(
+    "/unauthorized/incidents/{incident_id}/status",
+    dependencies=[Depends(allow_any_authenticated())],
+    summary="Take on, close or reopen an incident",
+    description="Closing (`handled`) needs an `outcome`: `confirmed` (really unauthorized), `authorized` (allowed to be there) or `mistake` (the system was wrong). The change is stored with the user's name and cannot be edited later.",
+)
+def set_incident_status(
+    request: Request,
+    incident: VisibleIncident,
+    cameras: IncidentCameras,
+    body: IncidentStatusBody,
+):
+    if (body.status == STATUS_HANDLED) != (body.outcome is not None):
+        raise HTTPException(
+            status_code=400, detail="An outcome is needed to close an incident only."
+        )
+    return _change_incident(
+        incident["id"],
+        cameras,
+        lambda: incident_store.set_status(
+            incident["id"],
+            user=request.headers.get("remote-user", ""),
+            status=body.status,
+            outcome=body.outcome,
+            note=body.note,
+        ),
+    )
+
+
+@router.post(
+    "/unauthorized/incidents/{incident_id}/notes",
+    dependencies=[Depends(allow_any_authenticated())],
+    summary="Add a note to an incident",
+    description="Notes are stored with the user's name and the time, and cannot be changed or deleted.",
+)
+def add_incident_note(
+    request: Request,
+    incident: VisibleIncident,
+    cameras: IncidentCameras,
+    body: IncidentNoteBody,
+):
+    return _change_incident(
+        incident["id"],
+        cameras,
+        lambda: incident_store.add_note(
+            incident["id"], user=request.headers.get("remote-user", ""), text=body.text
+        ),
+    )
+
+
+@router.put(
+    "/unauthorized/incidents/{incident_id}/keep",
+    dependencies=[Depends(allow_any_authenticated())],
+    summary="Keep an incident past the retention period",
+    description="A kept incident is not deleted automatically. Everybody who sees it can mark it; only an admin can release it. Recordings are not included.",
+)
+def keep_incident(
+    request: Request,
+    incident: VisibleIncident,
+    cameras: IncidentCameras,
+    body: IncidentKeepBody,
+):
+    if not body.keep and request.headers.get("remote-role") != "admin":
+        raise HTTPException(
+            status_code=403, detail="Only an admin can release a kept incident."
+        )
+    return _change_incident(
+        incident["id"],
+        cameras,
+        lambda: incident_store.set_keep(
+            incident["id"],
+            user=request.headers.get("remote-user", ""),
+            keep=body.keep,
+        ),
+    )
 
 
 @router.delete(
     "/unauthorized/incidents/{incident_id}",
+    dependencies=[Depends(require_role(["admin"]))],
     summary="Delete an unauthorized-person incident and its photos",
+    description="A kept incident has to be released first.",
 )
 def delete_incident(incident_id: str):
+    incident = incident_store.get(incident_id)
+    if incident and incident["handling"]["keep"]:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "success": False,
+                "message": "This incident is marked to be kept.",
+            },
+        )
     if not incident_store.delete(incident_id):
         return JSONResponse(
             status_code=404, content={"success": False, "message": "Not found."}

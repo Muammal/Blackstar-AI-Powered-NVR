@@ -102,13 +102,13 @@ function DefaultAppView() {
               <Route path="/export" element={<Exports />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/docs" element={<Docs />} />
+              <Route path="/security" element={<Security />} />
             </Route>
             <Route element={<ProtectedRoute requiredRoles={["admin"]} />}>
               <Route path="/system" element={<System />} />
               <Route path="/config" element={<ConfigEditor />} />
               <Route path="/logs" element={<Logs />} />
               <Route path="/faces" element={<FaceLibrary />} />
-              <Route path="/security" element={<Security />} />
               <Route path="/audit" element={<AuditLog />} />
               <Route path="/classification" element={<Classification />} />
               <Route path="/chat" element={<Chat />} />

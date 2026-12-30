@@ -252,7 +252,18 @@ on their own.
 Sightings within `link_window` (30 minutes) join one incident if the faces are similar
 (`unknown_score`, 0.8) or, for enrolled people, if the name is the same. Every
 `snapshot_interval` (10 seconds) a tracking photo is added. Incidents, face crops and tracking
-photos are deleted after `retain_days` (14); the check runs every hour.
+photos are deleted after `retain_days` (14); the check runs every hour and skips incidents marked to
+be kept.
+
+### How incidents are handled
+
+An incident is `new`, `in_progress` or `handled`; closing it needs an outcome (`confirmed`,
+`authorized` or `mistake`). Each change and note is added to a log with the user and the time, up to
+500 entries. The API can add to the log but not change or remove entries. If the person is seen more
+than 5 minutes after closing, the incident counts as open again; the stored status stays `handled`.
+
+The recogniser writes `incident.json` and the API writes `handling.json`, because they are separate
+processes. If `handling.json` cannot be read, the incident is treated as kept.
 
 ---
 
@@ -309,6 +320,7 @@ photos are deleted after `retain_days` (14); the check runs every hour.
 | Liveness check | Detects printed photos and screens; modes `off`, `monitor`, `warn`, `block` | Settings |
 | Unauthorized-person alerts | See [When an alert is raised](#when-an-alert-is-raised) | Security |
 | Incidents | One case per person, across cameras, with tracking photos | Security |
+| Incident handling | Take on, add notes, close with an outcome, reopen, keep past the retention period | Security |
 
 ### Notifications
 
@@ -363,7 +375,7 @@ OpenAI, Azure OpenAI and Gemini are supported too, but **those send images to th
 | `/media/frigate/recordings/` | storage folder | Video, by date, hour and camera |
 | `/media/frigate/clips/` | storage folder | Snapshots, thumbnails and previews |
 | `/media/frigate/clips/faces/` | storage folder | Face Library photos, one folder per person; `train/` holds recent attempts |
-| `/media/frigate/clips/unauthorized/` | storage folder | **Black Star.** One folder per incident: `incident.json` and photos |
+| `/media/frigate/clips/unauthorized/` | storage folder | **Black Star.** One folder per incident: `incident.json`, `handling.json` and photos |
 | `/media/frigate/exports/` | storage folder | Exported clips |
 | `/tmp/cache` | memory | Recording segments before they are saved |
 
@@ -395,7 +407,7 @@ start-up.
 | 24/7 video | not kept | 7 days |
 | Video with motion | not kept | 14 days |
 | Video of alerts and detections | 10 days | 30 days |
-| Incidents, face crops, tracking photos | 14 days | 14 days |
+| Incidents, face crops, tracking photos (unless the incident is kept) | 14 days | 14 days |
 | Audit log | 365 days | 365 days |
 
 ---
@@ -411,8 +423,12 @@ start-up.
 - A session is a signed token (JWT, HS256) in a cookie. It lasts 24 hours and is extended while
   in use.
 - On the first start, the NVR creates the user `admin` and writes a random password to its log.
-- **Failed logins are not limited by default.** Set `auth.failed_login_rate_limit`, for example
-  `"1/second;5/minute;20/hour"`, to switch the limit on.
+- `auth.failed_login_rate_limit` limits sign-in attempts per IP address. The starter
+  configuration sets `"5/minute;20/hour"`; **without the setting there is no limit**. Despite its
+  name it counts successful sign-ins too. Further attempts get HTTP 429. Password changes have
+  their own count under the same rule. The counts are kept in memory, so a restart clears them.
+- The address comes from `X-Forwarded-For`, which nginx sets. Behind another reverse proxy, list
+  that proxy under `auth.trusted_proxies`, or all users share one count.
 - HTTPS uses TLS 1.3 only.
 
 ### Permissions
@@ -420,7 +436,7 @@ start-up.
 | Role | Access |
 |---|---|
 | `admin` | Everything |
-| `viewer` | Live, Review, Explore and Export for all cameras; no changes to settings |
+| `viewer` | Live, Review, Explore, Export and Security (incidents) for all cameras; no changes to settings |
 | Custom role | As `viewer`, but only for the cameras listed under `auth.roles` |
 
 - Every API route needs admin rights unless it explicitly allows more, so a new route is closed by
@@ -428,8 +444,11 @@ start-up.
 - Routes and files that belong to one camera check that the role includes that camera
   (`frigate/api/media_auth.py`).
 - Live messages are filtered per recipient, so a limited role gets no events from other cameras.
-- **Black Star.** Face Library and incident photos are for admins. Other users see only the face
-  photo of an alert from a camera they may view.
+- **Black Star.** Face Library photos are for admins. Incidents are cut down to the cameras the user
+  may view: photos, route and tracked objects of other cameras are left out. The notes, and the times
+  the person was first and last seen, cover the whole incident.
+- **Black Star.** Everyone who sees an incident can handle and keep it. Only admins can release a kept
+  incident or delete one.
 - Changing requests from a browser need the header `X-CSRF-TOKEN`, which protects against forged
   requests from other websites.
 
@@ -505,7 +524,7 @@ the same token as `Authorization: Bearer <token>`. Times are Unix timestamps in 
 
 ## HTTP API reference
 
-188 routes, listed from the source code. **Access** means:
+191 routes, listed from the source code. **Access** means:
 
 - **public**: no login needed at the route itself (nginx still asks for a login, except on the
   login routes)
@@ -708,8 +727,11 @@ the same token as `Authorization: Bearer <token>`. Times are Unix timestamps in 
 | GET | `/faces/access` | admin |
 | PUT | `/faces/{name}/access` | admin |
 | POST | `/faces/enroll/analyze` | admin |
-| GET | `/unauthorized/incidents` | admin |
-| GET | `/unauthorized/incidents/{incident_id}` | admin |
+| GET | `/unauthorized/incidents` | signed in |
+| GET | `/unauthorized/incidents/{incident_id}` | camera |
+| PUT | `/unauthorized/incidents/{incident_id}/status` | camera |
+| POST | `/unauthorized/incidents/{incident_id}/notes` | camera |
+| PUT | `/unauthorized/incidents/{incident_id}/keep` | camera; releasing: admin |
 | DELETE | `/unauthorized/incidents/{incident_id}` | admin |
 | GET | `/audit` | admin |
 | GET | `/audit/filters` | admin |
@@ -843,7 +865,7 @@ Python tests.
 | `frigate/blackstar_watchdog.py` | **Black Star.** Health alerts |
 | `frigate/data_processing/common/face/access.py` | **Black Star.** Access periods |
 | `frigate/data_processing/common/face/catalog.py` | **Black Star.** Face models and their licences |
-| `frigate/data_processing/common/face/incidents.py` | **Black Star.** Incident files |
+| `frigate/data_processing/common/face/incidents.py` | **Black Star.** Incident files and handling |
 | `frigate/data_processing/common/face/liveness.py` | **Black Star.** Liveness check |
 | `frigate/data_processing/common/face/model.py` | Face embeddings and comparison |
 | `frigate/data_processing/common/face/ntfy.py` | **Black Star.** Phone notifications |
@@ -855,7 +877,7 @@ Python tests.
 | `frigate/genai/` | Vision language model providers and prompts |
 | `migrations/` | Database updates |
 | `web/src/pages/`, `web/src/views/` | Pages of the web app |
-| `web/src/components/blackstar/` | **Black Star.** Face scan, access periods, AI overlay, camera picker |
+| `web/src/components/blackstar/` | **Black Star.** Face scan, access periods, incident handling, AI overlay, camera picker |
 | `web/public/locales/` | Texts in English (`en`) and Arabic (`ar`) |
 | `deploy/` | Compose file, starter configuration, backup and set-up scripts |
 
@@ -867,6 +889,7 @@ Python tests.
   sharing a database. There is no automatic failover.
 - **Backups leave out video.** Recordings are protected only by the disks they are on.
 - **MQTT and port 5000 bypass user rights**, as described above.
-- **Failed logins are unlimited** until `auth.failed_login_rate_limit` is set.
+- **Sign-in attempts are unlimited** if `config.yml` has no `auth.failed_login_rate_limit`. The
+  starter configuration sets it; configurations made before it was added need the line.
 - **Recognition accuracy has not been measured on site.** See
   [Known limitations](../README.md#known-limitations) for this and other limits in use.

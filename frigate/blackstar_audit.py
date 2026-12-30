@@ -178,6 +178,23 @@ RULES: dict[tuple[str, str], Rule] = {
     ("DELETE", "/unauthorized/incidents/{incident_id}"): Rule(
         "incident.delete", _param("incident_id")
     ),
+    ("PUT", "/unauthorized/incidents/{incident_id}/status"): Rule(
+        "incident.status",
+        lambda p, b, q: (
+            str(p["incident_id"]),
+            {"status": b.get("status"), "outcome": b.get("outcome")},
+        ),
+        has_json=True,
+    ),
+    # the text stays with the incident, so that it is deleted with it
+    ("POST", "/unauthorized/incidents/{incident_id}/notes"): Rule(
+        "incident.note", _param("incident_id")
+    ),
+    ("PUT", "/unauthorized/incidents/{incident_id}/keep"): Rule(
+        "incident.keep",
+        lambda p, b, q: (str(p["incident_id"]), {"value": b.get("keep")}),
+        has_json=True,
+    ),
     # footage (playback itself goes through nginx, see _describe_media)
     ("GET", "/{camera_name}/start/{start_ts}/end/{end_ts}/clip.mp4"): Rule(
         "footage.download", _period("start_ts", "end_ts"), is_view=True

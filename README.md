@@ -61,13 +61,15 @@ leave the building (see [Phone alerts](#phone-alerts) for the one optional relay
 - **Tracking photos**: while a flagged person is in view, a photo is saved every 10 s (configurable)
 - **Incidents**: sightings of the same unknown face on several cameras within 30 minutes are grouped
   into one incident with a timeline of photos (Security page)
+- **Incident handling**: guards take on an incident, add notes and close it with a result; everyone
+  sees who did what and when, and important incidents can be kept past the retention period
 - Alerts in the web app (panel + sound), browser push, **phone push via a private ntfy server**,
   MQTT, and an optional webhook (JSON with the face image) for access-control, VMS or messaging systems
 - Automatic deletion of incidents, face crops and tracking photos after a retention period
   (default 14 days, checked hourly)
 
 **Platform**
-- Role-based users (admin / viewer, per-camera access), HTTPS, optional login rate limiting
+- Role-based users (admin / viewer, per-camera access), HTTPS, sign-in attempt limit
 - **[Audit log](#audit-log)**: who signed in, watched footage or incidents, or changed people, users
   or settings, with CSV export
 - HTTP API and MQTT for integration
@@ -590,11 +592,36 @@ Common RTSP paths:
 3. **Live**: turn on the AI overlay to see green names and red "Unauthorized" or
    "Name (access expired)" labels.
 4. **Security** page: incidents with the face that raised the alert, cameras, times and the
-   tracking photos. Incidents can be deleted there.
+   tracking photos. See [Handling incidents](#handling-incidents).
 5. Alerts appear as a panel with a sound in the web app, as browser push notifications for
    logged-in users (Settings → Notifications), on guards' phones (ntfy), and over MQTT/webhook.
 
 Deleting all of a person's photos removes them from the Face Library and clears their access period.
+
+### Handling incidents
+
+Everyone with a login sees the **Security** page. Users limited to some cameras get only the
+incidents, photos and route from those cameras.
+
+1. Open the incident from the list, or from the link in an alert, and press **I'll handle it**.
+   The others then see who is on it; someone else can still take over.
+2. Add notes: what happened, what was done.
+3. Press **Close incident** and choose the result:
+   - *Unauthorized person*: they had no permission to be there.
+   - *Allowed to be there*: enrol them in the Face Library or correct their access period.
+   - *System mistake*: an enrolled person was not recognised, or it was not a real person. During
+     the pilot, these show where to improve the camera position or the enrolment.
+
+If the person is seen again more than 5 minutes after closing, the incident returns to **Open** as
+"Seen again". A closed incident can be reopened.
+
+- Every step is stored with the user's name and the time. Notes and steps cannot be changed or
+  removed in the web app. Everyone who can open the incident sees all its notes, also those from
+  guards of other cameras.
+- **Keep incident** protects it from automatic deletion. Everyone can keep an incident; only an admin
+  can release it. It covers the photos and notes, **not the video**: export the video as well.
+  Kept incidents hold face photos past `retain_days`, so check the **Kept** list regularly.
+- Only admins can delete an incident, and a kept one must be released first.
 
 ### Liveness check
 
@@ -784,7 +811,7 @@ Under `face_recognition.unauthorized_alerts:`:
 | `sub_label` | `Unauthorized` | Label shown on unknown people. |
 | `snapshot_interval` | `10` | Seconds between tracking photos of a flagged person (0 = off). |
 | `link_window` | `30` | Minutes in which sightings on other cameras join the same incident. |
-| `retain_days` | `14` | Days to keep incidents, face crops and tracking photos (checked hourly). |
+| `retain_days` | `14` | Days to keep incidents, face crops and tracking photos (checked hourly). Incidents marked **Keep** stay. |
 | `webhook_url` | – | URL that receives a JSON POST (with base64 face JPEG) per alert. |
 | `ntfy_url` | – | ntfy topic URL, e.g. `http://ntfy/security-alerts`. |
 | `ntfy_token` | – | ntfy access token, normally `"{FRIGATE_NTFY_TOKEN}"`. |
@@ -812,10 +839,14 @@ Webhook / MQTT payload (`unauthorized_person`):
 }
 ```
 
-Black Star API (admin only, under `https://<server>:8971/api/`): `GET /faces/access`,
-`PUT /faces/{name}/access` (`{"valid_from": unix, "valid_until": unix}`, both `null` = permanent),
-`GET /unauthorized/incidents`, `GET|DELETE /unauthorized/incidents/{id}`,
-`GET /audit`, `GET /audit/export` (CSV).
+Black Star API (under `https://<server>:8971/api/`):
+
+- Every user, for the cameras they may see: `GET /unauthorized/incidents` (`?view=open`, `handled` or
+  `kept`), `GET /unauthorized/incidents/{id}`, `PUT /unauthorized/incidents/{id}/status`,
+  `POST /unauthorized/incidents/{id}/notes`, `PUT /unauthorized/incidents/{id}/keep`.
+- Admins only: `DELETE /unauthorized/incidents/{id}`, `GET /faces/access`, `PUT /faces/{name}/access`
+  (`{"valid_from": unix, "valid_until": unix}`, both `null` = permanent), `GET /audit`,
+  `GET /audit/export` (CSV).
 
 ---
 
@@ -857,7 +888,7 @@ was done, denied or failed. Filter by user, type, result and date, or export the
 | Logins | Login (also failed ones) and logout |
 | Users | Added, deleted, role or password changed |
 | Face Library | Page opened, person or photo added, renamed, moved, deleted, access period changed, search by photo |
-| Incidents | List opened, incident viewed or deleted |
+| Incidents | List opened, incident viewed, taken on, closed, reopened, note added (without its text), kept or released, deleted |
 | Footage | Recording watched, downloaded, exported or deleted; export opened or deleted; name changed on a tracked object |
 | System | Settings, cameras and streams changed, camera settings switched (e.g. recording off), restart |
 | Audit log | Opened or exported |
@@ -908,8 +939,14 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 ## Security and privacy
 
 - Change the `admin` password on first login; create **viewer** accounts for guards, restricted
-  to their cameras. Only admins can open Face Library photos and incidents; viewers see just the
-  face photos of alerts from the cameras they can access.
+  to their cameras. Only admins can open the Face Library. Guards see and handle the incidents of the
+  cameras they can access, with their photos.
+- **Sign-in attempts** are limited to 5 a minute and 20 an hour per IP address, successful ones
+  included. The starter configuration sets this with `auth.failed_login_rate_limit`; an existing
+  `config.yml` needs the line added, then a restart. Users behind one address share the limit:
+  behind a reverse proxy, list the proxy under `auth.trusted_proxies`. If the
+  [audit log](#audit-log) shows the same IP address for everybody (possible with Docker Desktop on
+  Windows), raise the limit so that one person's mistakes don't block the others.
 - **Your own TLS certificate**: mount `fullchain.pem` and `privkey.pem` at
   `/etc/letsencrypt/live/frigate/` in `docker-compose.yml`; otherwise a self-signed certificate is used.
 - Never publish port 5000. Keep 8971 on the LAN or behind a VPN.
@@ -931,6 +968,7 @@ sudo ./restore.sh backups/blackstar-backup-<date>.tar.gz.enc      # restore
 | Symptom | Fix |
 |---|---|
 | Container restarts; log says `Invalid substitution` or `KeyError: 'FRIGATE_...'` | A `{FRIGATE_...}` placeholder in `config.yml` is missing or empty in `.env`. |
+| Sign-in says "Exceeded rate limit" | Too many attempts from that address: wait a minute, or up to an hour after 20 attempts. `docker compose restart blackstar-nvr` clears it at once ([details](#security-and-privacy)). |
 | `Bus error` in the log | Increase `BLACKSTAR_SHM_SIZE` (see sizing). |
 | Camera shows "No frames" | Test the URL with `ffprobe rtsp://...`; check credentials and that the server reaches the camera. |
 | `could not select device driver "nvidia"` | NVIDIA Container Toolkit not installed or configured ([Linux setup](#linux-setup-ubuntu), step 2). |

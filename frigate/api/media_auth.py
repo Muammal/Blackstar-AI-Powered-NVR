@@ -156,6 +156,7 @@ def _resolve_clip(
     # /clips/review/thumb-{cam}-{review_id}.webp      → camera (parsed)
     # /clips/faces/...                                → admin-only
     # /clips/unauthorized/{incident}/face-{id}.webp    → camera (incident record)
+    # /clips/unauthorized/{incident}/{ts}-{cam}.jpg    → camera (incident record)
     # /clips/unauthorized/...                         → admin-only
     # /clips/genai-requests/...                       → admin-only
     # /clips/preview_restart_cache/...                → admin-only
@@ -184,18 +185,16 @@ def _resolve_clip(
     if second.lower() in ("faces", "genai-requests", "preview_restart_cache"):
         return MediaAuthResolution.ADMIN_ONLY, None
 
-    # Black Star: incidents belong to the admin-only Security page. Guards only
-    # get the face photo of an alert, whose address the alert itself carries.
+    # Black Star: guards get the photos of incidents on their cameras. The
+    # folders and the incident's own files cover every camera.
     if second.lower() == "unauthorized":
-        if (
-            len(parts) == 4
-            and parts[3].startswith("face-")
-            and parts[3].endswith(".webp")
-        ):
-            camera = incident_store.face_camera(parts[2], parts[3])
+        if len(parts) == 4 and parts[3].endswith((".webp", ".jpg")):
+            camera = incident_store.image_camera(parts[2], parts[3])
             if camera:
                 return MediaAuthResolution.CAMERA, camera
-            return MediaAuthResolution.UNRESOLVED_MEDIA, None
+            # the address of an alert's photo, which the alert itself carries
+            if parts[3].startswith("face-") and parts[3].endswith(".webp"):
+                return MediaAuthResolution.UNRESOLVED_MEDIA, None
         return MediaAuthResolution.ADMIN_ONLY, None
 
     if len(parts) >= 3 and parts[2].lower() in ("train", "dataset"):

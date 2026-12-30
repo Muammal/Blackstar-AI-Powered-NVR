@@ -346,6 +346,8 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
             "/clips/unauthorized/17-ab",
             "/clips/unauthorized/17-ab/",
             "/clips/unauthorized/17-ab/17.123-front_door.jpg",
+            "/clips/unauthorized/17-ab/incident.json",
+            "/clips/unauthorized/17-ab/handling.json",
             "/clips/unauthorized/17-ab/face-1.webp/x.jpg",
             "/clips/unauthorized/face-1.webp",
         ):
@@ -373,16 +375,29 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
                     name=None,
                     face_file=f"face-1.5-{camera}.webp",
                 )
+                store.add_sighting(
+                    "17-ab",
+                    now=100 + number,
+                    camera=camera,
+                    event_id=f"1.5-{camera}",
+                    file_name=f"{100 + number}.000-{camera}.jpg",
+                )
             with patch("frigate.api.media_auth.incident_store", store):
                 base = "/clips/unauthorized/17-ab"
                 own = f"{base}/face-1.5-front_door.webp"
                 other = f"{base}/face-1.5-back_door.webp"
+                own_photo = f"{base}/100.000-front_door.jpg"
                 self.assertIsNone(self._deny(own, "limited_user"))
+                self.assertIsNone(self._deny(own_photo, "limited_user"))
+                self.assertIsNone(self._deny(own_photo, "viewer"))
                 for uri in (
                     other,
                     f"{base}/face-1.5-unknown.webp",
                     "/clips/unauthorized/gone/face-1.5-front_door.webp",
-                    f"{base}/100.000-front_door.jpg",
+                    f"{base}/101.000-back_door.jpg",
+                    f"{base}/102.000-front_door.jpg",
+                    f"{base}/incident.json",
+                    f"{base}/handling.json",
                     f"{base}/",
                 ):
                     self.assertEqual(self._deny(uri, "limited_user"), 403, uri)

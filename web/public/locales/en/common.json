@@ -346,7 +346,12 @@
   "security": {
     "documentTitle": "Security - Black Star",
     "title": "Security",
-    "empty": "No unauthorized people have been detected.",
+    "empty": {
+      "open": "Nothing needs attention.",
+      "handled": "No handled incidents.",
+      "kept": "No kept incidents.",
+      "all": "No unauthorized people have been detected."
+    },
     "disabled": "Unauthorized person alerts are off. Turn them on under face_recognition → unauthorized_alerts in the configuration.",
     "unknownPerson": "Unknown person",
     "reasonTitle": {
@@ -370,7 +375,68 @@
     "noPhotos": "No tracking photos yet. A photo is taken every few seconds while the person is visible.",
     "delete": "Delete incident",
     "deleted": "Incident deleted.",
-    "deleteFailed": "Could not delete the incident."
+    "deleteFailed": "Could not delete the incident.",
+    "view": {
+      "label": "Show incidents",
+      "open": "Open",
+      "handled": "Handled",
+      "kept": "Kept",
+      "all": "All"
+    },
+    "status": {
+      "new": "New",
+      "in_progress": "In progress",
+      "handled": "Handled",
+      "seenAgain": "Seen again"
+    },
+    "nobody": "Nobody is handling this yet.",
+    "inProgressBy": "{{user}} is handling this, since {{time}}.",
+    "handledBy": "{{outcome}}. Closed by {{user}}, {{time}}.",
+    "seenAgain": "This person was seen again after the incident was closed, last at {{time}}.",
+    "take": "I'll handle it",
+    "takeOver": "Take over",
+    "close": "Close incident",
+    "reopen": "Reopen",
+    "closeDescription": "What was it?",
+    "outcome": {
+      "confirmed": "Unauthorized person",
+      "authorized": "Allowed to be there",
+      "mistake": "System mistake"
+    },
+    "outcomeHint": {
+      "confirmed": "They had no permission to be there.",
+      "authorized": "They have permission, but are not in the Face Library or their access period is wrong.",
+      "mistake": "The system did not recognize someone who is enrolled, or it was not a real person."
+    },
+    "note": {
+      "label": "Add a note",
+      "placeholder": "What happened? What did you do?",
+      "optional": "Note (optional)",
+      "permanent": "Everyone who can open this incident sees notes. They can't be changed later.",
+      "add": "Add note"
+    },
+    "keep": {
+      "kept": "Kept",
+      "keep": "Keep incident",
+      "release": "Stop keeping",
+      "deletedOn": "Deleted automatically on {{date}}.",
+      "description": "Kept until an admin releases it. The video is not included: export it to keep it."
+    },
+    "log": {
+      "new": "reopened the incident",
+      "in_progress": "took on the incident",
+      "handled": "closed the incident",
+      "note": "added a note",
+      "keep": "marked the incident to be kept",
+      "release": "stopped keeping the incident"
+    },
+    "changeFailed": "Could not save the change. Try again.",
+    "backToList": "All incidents",
+    "gone": "This incident has been deleted.",
+    "noAccess": "This incident was on cameras you don't have access to.",
+    "listFailed": "The incidents could not be loaded. Trying again.",
+    "loadFailed": "This incident could not be loaded.",
+    "deleteDescription": "This permanently deletes the incident with its photos, notes and history. To keep it, use \"Keep incident\" instead."
   },
   "audit": {
     "documentTitle": "Audit log - Black Star",
@@ -436,7 +502,10 @@
         "list": "Opened incident list",
         "view": "Viewed incident",
         "photos": "Viewed incident face photos",
-        "delete": "Deleted incident"
+        "delete": "Deleted incident",
+        "status": "Changed incident status",
+        "note": "Added note to incident",
+        "keep": "Changed whether incident is kept"
       },
       "footage": {
         "view": "Watched recording",
@@ -474,7 +543,9 @@
       "changed": "Changed",
       "setting": "Setting",
       "value": "Value",
-      "file": "File"
+      "file": "File",
+      "status": "Status",
+      "outcome": "Outcome"
     }
   }
 }
