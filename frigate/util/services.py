@@ -8,6 +8,8 @@ import re
 import resource
 import shutil
 import signal
+import socket
+import ssl
 import subprocess as sp
 import time
 import traceback
@@ -1231,6 +1233,39 @@ def ffprobe_stream(ffmpeg, path: str, detailed: bool = False) -> sp.CompletedPro
     return result
 
 
+def secure_rtsp_url(url: str, timeout: float = 2) -> str | None:
+    """Black Star: the rtsps:// form of an rtsp:// URL whose port speaks TLS.
+
+    Some cameras (e.g. Dahua with "RTSP over TLS") only accept encrypted video on
+    the usual port and drop plain connections. Only a TLS handshake is made, so no
+    credentials are sent. Returns None when the port is not encrypted.
+    """
+    if not url.startswith("rtsp://"):
+        return None
+
+    # passwords are not encoded here and may contain any character
+    login, at, address = url[len("rtsp://") :].rpartition("@")
+    match = re.match(r"(\[[^\]]+\]|[^:/?#\s]+)(?::(\d{1,5}))?(?=[/?#]|$)", address)
+    if not match:
+        return None
+    host, port = match[1], int(match[2] or 554)
+
+    # cameras use self-signed certificates and often old key sizes
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    context.set_ciphers("DEFAULT:@SECLEVEL=0")
+    try:
+        with socket.create_connection((host.strip("[]"), port), timeout) as sock:
+            with context.wrap_socket(sock):
+                pass
+    except (OSError, ValueError, OverflowError):  # ssl.SSLError is an OSError
+        return None
+
+    # the default port of rtsps:// is 322, so the port is always written out
+    return f"rtsps://{login}{at}{host}:{port}{address[match.end() :]}"
+
+
 KEYFRAME_PROBE_WINDOW_SECONDS = 20
 KEYFRAME_GAP_WARNING_SECONDS = 4.0
 
@@ -1515,7 +1550,7 @@ async def get_video_properties(
         cap.release()
         return valid, width, height, fourcc, duration
 
-    is_rtsp = url.startswith("rtsp://")
+    is_rtsp = url.startswith(("rtsp://", "rtsps://"))
 
     if is_rtsp:
         # skip cv2 for RTSP: its FFmpeg backend has a hardcoded ~30s internal

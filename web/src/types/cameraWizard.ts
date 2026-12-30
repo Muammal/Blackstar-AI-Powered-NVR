@@ -97,6 +97,7 @@ export type TestResult = {
   audioCodec?: string;
   fps?: number;
   error?: string;
+  secureUrl?: string; // rtsps:// address, if the camera only accepts encryption
 };
 
 export type CandidateTestMap = Record<
@@ -126,6 +127,7 @@ export type FfprobeResponse = {
   return_code: number;
   stderr: string | string[];
   stdout: FfprobeData | string;
+  secure_url?: string;
 };
 
 export type FfprobeData = {

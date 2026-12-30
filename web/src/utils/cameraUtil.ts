@@ -82,9 +82,10 @@ export function maskUri(uri: string): string {
   try {
     // Handle RTSP URLs with user:pass@host format
     // Use greedy match for password to handle passwords with @
-    const rtspMatch = uri.match(/rtsp:\/\/([^:]+):(.+)@(.+)/);
+    // rtsps/rtspx: encrypted video
+    const rtspMatch = uri.match(/(rtsp[sx]?):\/\/([^:]*):(.+)@(.+)/);
     if (rtspMatch) {
-      return `rtsp://${rtspMatch[1]}:${"*".repeat(4)}@${rtspMatch[3]}`;
+      return `${rtspMatch[1]}://${rtspMatch[2]}:${"*".repeat(4)}@${rtspMatch[4]}`;
     }
 
     // Handle HTTP/HTTPS URLs with password query parameter

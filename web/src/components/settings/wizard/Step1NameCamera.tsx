@@ -129,6 +129,8 @@ export default function Step1NameCamera({
   const watchedBrand = form.watch("brandTemplate");
   const watchedHost = form.watch("host");
   const watchedCustomUrl = form.watch("customUrl");
+  const loginMissing =
+    !form.watch("username")?.trim() || !form.watch("password");
 
   const hostPresent = !!(watchedHost && watchedHost.trim());
   const customPresent = !!(watchedCustomUrl && watchedCustomUrl.trim());
@@ -260,6 +262,14 @@ export default function Step1NameCamera({
                 </FormItem>
               )}
             />
+
+            {loginMissing &&
+              hostPresent &&
+              (probeMode || watchedBrand !== "other") && (
+                <p role="status" className="text-sm text-danger">
+                  {t("cameraWizard.step1.loginMissing")}
+                </p>
+              )}
           </div>
 
           <div className="space-y-3 pt-4">

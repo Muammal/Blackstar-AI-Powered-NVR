@@ -347,7 +347,7 @@ OpenAI, Azure OpenAI and Gemini are supported too, but **those send images to th
 
 | Function | Details | Page |
 |---|---|---|
-| Add-camera wizard | Finds streams by ONVIF or address, tests them, saves the camera | Settings |
+| Add-camera wizard | Finds streams by ONVIF or address, tests them, switches to `rtsps://` if the camera only accepts encrypted video, saves the camera | Settings |
 | Settings pages | Forms for all settings, with a YAML editor for experts | Settings |
 | Profiles | Named sets of settings to switch between, e.g. day and night | Settings |
 | Users and roles | Admin, viewer, and custom roles limited to certain cameras | Settings |

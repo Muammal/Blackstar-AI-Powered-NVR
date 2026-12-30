@@ -286,9 +286,12 @@
     },
     "commonErrors": {
       "noUrl": "Please provide a valid stream URL",
-      "testFailed": "Stream test failed: {{error}}"
+      "testFailed": "Stream test failed: {{error}}",
+      "unauthorized": "The camera refused the user name or password. Check them before trying again: too many wrong tries can lock the camera for a while."
     },
+    "encryptedVideo": "This camera only accepts encrypted video, so its address was changed to rtsps://.",
     "step1": {
+      "loginMissing": "The user name or password is empty. Almost every camera needs both.",
       "description": "Enter your camera details and choose to probe the camera or manually select the brand.",
       "cameraName": "Camera Name",
       "cameraNamePlaceholder": "e.g., front_door or Back Yard Overview",

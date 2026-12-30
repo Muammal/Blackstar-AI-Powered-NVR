@@ -20,6 +20,11 @@ import { FaCircleCheck, FaTriangleExclamation } from "react-icons/fa6";
 import { LuX } from "react-icons/lu";
 import { Card, CardContent } from "../../ui/card";
 import { maskUri } from "@/utils/cameraUtil";
+import {
+  go2rtcSource,
+  probeErrorText,
+  withSecureUrl,
+} from "@/utils/cameraProbe";
 
 type Step4ValidationProps = {
   wizardData: Partial<WizardFormData>;
@@ -107,10 +112,13 @@ export default function Step4Validation({
             videoCodec: videoStream?.codec_name,
             audioCodec: audioStream?.codec_name,
             fps: fps && !isNaN(fps) ? fps : undefined,
+            secureUrl: probeData.secure_url,
           };
         } else {
-          const error = response.data?.[0]?.stderr || "Unknown error";
-          return { success: false, error };
+          return {
+            success: false,
+            error: probeErrorText(t, response.data?.[0]),
+          };
         }
       } catch (error) {
         const axiosError = error as {
@@ -126,7 +134,7 @@ export default function Step4Validation({
         return { success: false, error: errorMessage };
       }
     },
-    [],
+    [t],
   );
 
   const checkBackchannel = useCallback(
@@ -163,7 +171,9 @@ export default function Step4Validation({
 
       onUpdate({
         streams: streams.map((s) =>
-          s.id === stream.id ? { ...s, testResult } : s,
+          s.id === stream.id
+            ? withSecureUrl({ ...s, testResult }, testResult.secureUrl)
+            : s,
         ),
       });
 
@@ -211,7 +221,10 @@ export default function Step4Validation({
       const updatedStreams = streams.map((stream) => {
         const newResult = results.get(stream.id);
         if (newResult) {
-          return { ...stream, testResult: newResult };
+          return withSecureUrl(
+            { ...stream, testResult: newResult },
+            newResult.secureUrl,
+          );
         }
         return stream;
       });
@@ -787,7 +800,7 @@ function StreamPreview({
 
   useEffect(() => {
     // Register stream with go2rtc
-    const streamUrl = stream.useFfmpeg ? `ffmpeg:${stream.url}` : stream.url;
+    const streamUrl = go2rtcSource(stream.url, stream.useFfmpeg);
     axios
       .put(`go2rtc/streams/${streamId}`, null, {
         params: { src: streamUrl },

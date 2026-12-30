@@ -25,6 +25,7 @@ import {
   calculateDetectDimensions,
 } from "@/utils/cameraUtil";
 import { cn } from "@/lib/utils";
+import { go2rtcSource } from "@/utils/cameraProbe";
 
 type WizardState = {
   wizardData: Partial<WizardFormData>;
@@ -262,9 +263,7 @@ export default function CameraWizardDialog({
                     ? finalCameraName
                     : `${finalCameraName}_${index + 1}`;
 
-                const streamUrl = stream.useFfmpeg
-                  ? `ffmpeg:${stream.url}`
-                  : stream.url;
+                const streamUrl = go2rtcSource(stream.url, stream.useFfmpeg);
 
                 if (wizardData.hasBackchannel ?? false) {
                   // Add two streams: one with #backchannel=0 and one without

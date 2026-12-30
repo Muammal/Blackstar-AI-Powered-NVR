@@ -38,6 +38,7 @@ from frigate.models import User
 from frigate.util.builtin import (
     clean_camera_user_pass,
     clear_orphaned_comments,
+    escape_special_characters,
     get_record_segment_time,
 )
 from frigate.util.camera_cleanup import cleanup_camera_db, cleanup_camera_files
@@ -47,6 +48,7 @@ from frigate.util.services import (
     analyze_record_keyframes,
     ffprobe_stream,
     is_restricted_go2rtc_api_source,
+    secure_rtsp_url,
 )
 
 logger = logging.getLogger(__name__)
@@ -305,6 +307,20 @@ def ffprobe(request: Request, paths: str = "", detailed: bool = False):
             request.app.frigate_config.ffmpeg, path.strip(), detailed=detailed
         )
 
+        # Black Star: a camera that only accepts encrypted video hangs up on rtsp://.
+        # Configured cameras are skipped, so their credentials are never returned.
+        secure_url = None
+        if (
+            ffprobe.returncode != 0
+            and not path_param.startswith("camera")
+            and b"timed out" not in ffprobe.stderr
+        ):
+            secure_url = secure_rtsp_url(path.strip())
+            if secure_url:
+                ffprobe = ffprobe_stream(
+                    request.app.frigate_config.ffmpeg, secure_url, detailed=detailed
+                )
+
         if ffprobe.returncode != 0:
             try:
                 stderr_decoded = ffprobe.stderr.decode("utf-8")
@@ -329,6 +345,9 @@ def ffprobe(request: Request, paths: str = "", detailed: bool = False):
                 "stderr": [],
                 "stdout": json.loads(ffprobe.stdout.decode("unicode_escape").strip()),
             }
+
+        if secure_url:
+            result["secure_url"] = secure_url
 
         # Add detailed metadata if requested and probe was successful
         if detailed and ffprobe.returncode == 0 and result["stdout"]:
@@ -447,7 +466,7 @@ def ffprobe_snapshot(request: Request, url: str = "", timeout: int = 10):
     config: FrigateConfig = request.app.frigate_config
 
     image_data, error = run_ffmpeg_snapshot(
-        config.ffmpeg, url, "mjpeg", timeout=timeout
+        config.ffmpeg, escape_special_characters(url), "mjpeg", timeout=timeout
     )
 
     if image_data:
@@ -462,7 +481,7 @@ def ffprobe_snapshot(request: Request, url: str = "", timeout: int = 10):
             status_code=408,
         )
     else:
-        logger.error(f"ffmpeg failed: {error}")
+        logger.error(f"ffmpeg failed: {clean_camera_user_pass(str(error))}")
         return JSONResponse(
             content={"success": False, "message": "Failed to capture snapshot"},
             status_code=500,
@@ -662,6 +681,20 @@ async def _connect_onvif_camera(
 
     # Both encodings failed authentication; surface the original fault.
     raise first_error
+
+
+async def _use_encrypted_rtsp(candidates: list[dict]) -> None:
+    """Switch the candidates to rtsps:// if their port only accepts encryption."""
+    first = next(
+        (c["uri"] for c in candidates if str(c["uri"]).startswith("rtsp://")), None
+    )
+    if first is None or not await asyncio.to_thread(secure_rtsp_url, first):
+        return
+    for candidate in candidates:
+        candidate["uri"] = (
+            await asyncio.to_thread(secure_rtsp_url, str(candidate["uri"]))
+            or candidate["uri"]
+        )
 
 
 @router.get(
@@ -1016,15 +1049,15 @@ async def onvif_probe(
                             )
                             # If credentials were provided, do NOT add the unauthenticated URI.
                             try:
-                                if isinstance(uri, str) and uri.startswith("rtsp://"):
+                                if isinstance(uri, str) and uri.startswith(
+                                    ("rtsp://", "rtsps://")
+                                ):
                                     if username and password and "@" not in uri:
                                         # Inject raw credentials and add only the
                                         # authenticated version. The credentials will be encoded
                                         # later by ffprobe_stream or the config system.
                                         cred = f"{username}:{password}@"
-                                        injected = uri.replace(
-                                            "rtsp://", f"rtsp://{cred}", 1
-                                        )
+                                        injected = uri.replace("://", f"://{cred}", 1)
                                         rtsp_candidates.append(
                                             {
                                                 "source": "GetStreamUri",
@@ -1082,6 +1115,10 @@ async def onvif_probe(
                     rtsp_candidates.append({"source": "pattern", "uri": uri})
         except Exception:
             logger.debug("Failed to collect RTSP candidates")
+
+        # Black Star: cameras report rtsp:// even when the port only accepts
+        # encrypted video; all addresses of one camera share the same port
+        await _use_encrypted_rtsp(rtsp_candidates)
 
         # Optionally test RTSP candidates using ffprobe_stream
         tested_candidates = []

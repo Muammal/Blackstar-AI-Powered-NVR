@@ -20,6 +20,7 @@ import { Card, CardContent, CardTitle } from "../../ui/card";
 import OnvifProbeResults from "./OnvifProbeResults";
 import { CAMERA_BRANDS } from "@/types/cameraWizard";
 import { detectReolinkCamera } from "@/utils/cameraUtil";
+import { probeErrorText, withSecureUrl } from "@/utils/cameraProbe";
 
 type Step2ProbeOrSnapshotProps = {
   wizardData: Partial<WizardFormData>;
@@ -74,12 +75,10 @@ export default function Step2ProbeOrSnapshot({
         }
 
         if (!probeData) {
-          const error =
-            Array.isArray(probeResponse.data?.[0]?.stderr) &&
-            probeResponse.data[0].stderr.length > 0
-              ? probeResponse.data[0].stderr.join("\n")
-              : "Unable to probe stream";
-          return { success: false, error };
+          return {
+            success: false,
+            error: probeErrorText(t, probeResponse.data?.[0]),
+          };
         }
 
         let ffprobeData: FfprobeData;
@@ -132,7 +131,7 @@ export default function Step2ProbeOrSnapshot({
           }
           try {
             const snapshotResponse = await axios.get("ffprobe/snapshot", {
-              params: { url: uri },
+              params: { url: probeData.secure_url ?? uri },
               responseType: "blob",
               timeout: 10000,
             });
@@ -154,6 +153,7 @@ export default function Step2ProbeOrSnapshot({
           videoCodec: videoStream?.codec_name,
           audioCodec: audioStream?.codec_name,
           fps: fps && !isNaN(fps) ? fps : undefined,
+          secureUrl: probeData.secure_url,
         };
 
         return streamTestResult;
@@ -262,12 +262,18 @@ export default function Step2ProbeOrSnapshot({
     const streamsToCreate: StreamConfig[] = [];
     if (uris.length > 0) {
       const first = uris[0];
-      streamsToCreate.push({
-        id: `stream_${Date.now()}`,
-        url: first,
-        roles: ["detect" as const],
-        testResult: candidateTests[first],
-      });
+      const tested: TestResult | undefined = candidateTests[first];
+      streamsToCreate.push(
+        withSecureUrl(
+          {
+            id: `stream_${Date.now()}`,
+            url: first,
+            roles: ["detect" as const],
+            testResult: tested,
+          },
+          tested?.secureUrl,
+        ),
+      );
     }
 
     // Use existing candidateTests state (may contain entries from individual tests)
@@ -377,12 +383,15 @@ export default function Step2ProbeOrSnapshot({
           const streamId = `stream_${Date.now()}`;
           onUpdate({
             streams: [
-              {
-                id: streamId,
-                url: streamUrl,
-                roles: ["detect"] as StreamRole[],
-                testResult: result,
-              },
+              withSecureUrl(
+                {
+                  id: streamId,
+                  url: streamUrl,
+                  roles: ["detect"] as StreamRole[],
+                  testResult: result,
+                },
+                result.secureUrl,
+              ),
             ],
           });
 
@@ -501,6 +510,11 @@ export default function Step2ProbeOrSnapshot({
                 <FaCircleCheck className="size-4" />
                 {t("cameraWizard.step2.testSuccess")}
               </div>
+              {testResult.secureUrl && (
+                <div className="mb-3 text-sm text-muted-foreground">
+                  {t("cameraWizard.encryptedVideo")}
+                </div>
+              )}
 
               <div className="space-y-3">
                 {testResult.snapshot ? (

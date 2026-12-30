@@ -564,6 +564,13 @@ new version changed the database, also restore the backup.
 In the web UI: **Settings → Cameras → Add camera**, enter the camera's IP and credentials; the
 wizard finds the RTSP streams. Or edit `config/config.yml` (see the example) and restart.
 
+Some cameras only accept encrypted video ("RTSP over TLS", for example on newer Dahua models). The
+wizard notices this and uses `rtsps://`. In `config.yml`, write it yourself with the port, because
+`rtsps://` defaults to 322: `rtsps://admin:{FRIGATE_CAM1_PASSWORD}@192.168.1.108:554/...`. The sign
+of it with a plain `rtsp://` address is "Invalid data found when processing input". In the `go2rtc`
+section, use `rtspx://` instead if the address has a host name rather than an IP address: go2rtc then
+accepts the camera's own certificate.
+
 Common RTSP paths:
 
 | Brand | Main stream | Sub-stream |

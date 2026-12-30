@@ -36,6 +36,7 @@ import {
 import { Link } from "react-router-dom";
 import { useDocDomain } from "@/hooks/use-doc-domain";
 import { cn } from "@/lib/utils";
+import { probeErrorText, withSecureUrl } from "@/utils/cameraProbe";
 import {
   Command,
   CommandEmpty,
@@ -200,11 +201,7 @@ export default function Step3StreamConfig({
         }
 
         if (!probeData) {
-          const error =
-            Array.isArray(response.data?.[0]?.stderr) &&
-            response.data[0].stderr.length > 0
-              ? response.data[0].stderr.join("\n")
-              : "Unable to probe stream";
+          const error = probeErrorText(t, response.data?.[0]);
           const failResult: TestResult = { success: false, error };
           updateStream(stream.id, { testResult: failResult, userTested: true });
           onUpdate({
@@ -266,16 +263,22 @@ export default function Step3StreamConfig({
           videoCodec: videoStream?.codec_name,
           audioCodec: audioStream?.codec_name,
           fps: fps && !isNaN(fps) ? fps : undefined,
+          secureUrl: probeData.secure_url,
         };
+        const { url } = withSecureUrl(stream, testResult.secureUrl);
 
-        updateStream(stream.id, { testResult, userTested: true });
+        updateStream(stream.id, { url, testResult, userTested: true });
         onUpdate({
           candidateTests: {
             ...(wizardData.candidateTests || {}),
-            [stream.url]: testResult,
+            [url]: testResult,
           } as CandidateTestMap,
         });
-        toast.success(t("cameraWizard.step3.testSuccess"));
+        toast.success(t("cameraWizard.step3.testSuccess"), {
+          description: testResult.secureUrl
+            ? t("cameraWizard.encryptedVideo")
+            : undefined,
+        });
       } catch (error) {
         const axiosError = error as {
           response?: { data?: { message?: string; detail?: string } };
